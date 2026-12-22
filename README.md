@@ -6,6 +6,7 @@ My Claude Code skill library. `main` is the source of truth.
 |---|---|
 | [onboard](skills/onboard/SKILL.md) | Write standard agent rules into a project and build its `docs/` |
 | [skillsync](skills/skillsync/SKILL.md) | Sync this library to a machine or cloud session |
+| [videoparse](skills/videoparse/SKILL.md) | Turn videos into scripts, shot sheets and key frames an agent can read |
 
 ## First-time setup
 
