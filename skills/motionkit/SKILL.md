@@ -56,9 +56,18 @@ Needs Node 22+, Chrome or Edge, and `ffmpeg`. 3D also needs Blender 5.x. If one 
 
 5. Tell the user the file, its length, what is still a stand-in, and that it has no sound. Sound and final cutting happen in their editor.
 
+## Joining pieces into one video
+
+The user makes pieces one at a time and joins them at the end, so:
+
+- Number each piece in the order it appears, such as `01_開場.json` and `01_開場.mp4`, in one project folder. Keep every JSON file: it is what gets joined.
+- When they ask to join, write `film.json` with one entry in `clips` per piece, in number order. Copy in each piece's settings, including its `style`, and give it its number as `page`. Use the finished video (`{ "source": "03.mp4" }`) only when there is no JSON, or for their own footage.
+- Show the order and ask where they want transitions, offering the ones marked `*` in `list`. Straight cuts are the default.
+- Check, look at the sheet, and render as usual. To replace a piece later, change its clip and render `film.json` again.
+- Joined video has no sound, including the user's own footage. Say so before joining footage whose sound they need.
+
 ## Notes
 
-- One motion per file is easiest to use in an editor. Use `clips` when the user wants the pieces already joined.
 - Follow the narration: set `start`, `step` and `duration` so each item lands on its word.
 - Rendering runs at low priority on 4 cores. `--cores 8` is faster but the computer may feel slow.
 - If no motion fits, first try nesting one inside another or `over`. To add a new one, copy a similar `MK.def` in `engine/motions-*.js`; it must depend only on time, never on earlier frames.

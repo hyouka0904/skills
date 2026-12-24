@@ -45,7 +45,14 @@ function load(file) {
   const project = walk(raw, '');
   if (!project.clips && !project.motion && project.source == null) errs.push('needs "motion" or "clips"');
   if (errs.length) die('\n  ' + errs.join('\n  '));
+  // A clip that only plays a video lasts as long as the video
+  for (const c of project.clips || [project]) { const r = c.source?.src || c.source; if (r?.kind === 'video' && c.duration == null && !r.fps) { const d = probe(assets[+r.asset].file).sec; if (d) c.duration = Math.max(.1, (d - (c.from || c.source.from || 0)) / (c.speed || 1)) } }
   return { project, assets, dir };
+}
+
+function probe(file) {
+  const r = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=height,color_space:format=duration', '-of', 'json', file], { encoding: 'utf8', windowsHide: true });
+  try { const j = JSON.parse(r.stdout), v = j.streams[0], cs = v.color_space; return { sec: +j.format.duration || 0, matrix: cs && cs !== 'unknown' ? 'auto' : v.height >= 720 ? 'bt709' : 'bt601' } } catch { return { sec: 0, matrix: 'auto' } }
 }
 
 const find = (names, extra) => { for (const n of extra) if (n && fs.existsSync(n)) return n; for (const n of names) { const r = spawnSync(WIN ? 'where' : 'which', [n], { encoding: 'utf8' }); if (r.status === 0) return r.stdout.split(/\r?\n/)[0].trim() } };
@@ -80,7 +87,7 @@ async function render(file) {
   const clips = MK.clips(project), total = clips.total, need = JSON.stringify(project).match(/"from":\s*([\d.]+)/g)?.map(x => +x.split(':')[1]) || [0];
   for (const a of assets) if (a.ref.kind === 'video' && !a.frames) {
     a.frames = path.join(work, 'v' + a.ref.asset); fs.mkdirSync(a.frames);
-    run('ffmpeg', ['-v', 'error', '-i', a.file, '-t', String(total + Math.max(...need) + 1), '-vf', `fps=${fps},scale='min(1920,iw)':-2`, '-q:v', '2', '-threads', '4', path.join(a.frames, '%06d.jpg')], 'reading ' + a.file);
+    run('ffmpeg', ['-v', 'error', '-i', a.file, '-t', String(total + Math.max(...need) + 1), '-vf', `fps=${fps},scale='min(1920,iw)':-2:in_color_matrix=${probe(a.file).matrix}:out_color_matrix=bt601:out_range=pc,format=yuvj444p`, '-q:v', '2', '-threads', '4', path.join(a.frames, '%06d.jpg')], 'reading ' + a.file);
     a.names = fs.readdirSync(a.frames).sort(); if (!a.names.length) die('no frames in ' + a.file); Object.assign(a.ref, { fps, n: a.names.length });
   }
   const N = +opt.sheet || 0, frames = Math.max(1, Math.round(total * fps)), times = N ? Array.from({ length: N }, (_, i) => total * (i + .5) / N) : Array.from({ length: frames }, (_, i) => i / fps), alpha = !!project.transparent;
