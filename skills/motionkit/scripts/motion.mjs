@@ -7,8 +7,7 @@ const USAGE = `motion.mjs render FILE.json [-o OUT] [--sheet N] [--cores N]   ma
 motion.mjs list [NAME]                                       list motions, or the settings of one
 motion.mjs check FILE.json                                   check a project without rendering
 motion.mjs demo NAME                                         print a ready-to-edit project for a motion
-motion.mjs preview [-o OUT.html]                             make one page that plays every motion
-motion.mjs notes                                             get the video-making notes and print their guide`;
+motion.mjs preview [-o OUT.html]                             make one page that plays every motion`;
 const die = m => { console.error('ERROR: ' + m); process.exit(1) };
 const argv = process.argv.slice(2), cmd = argv.shift(), opt = {}, pos = [];
 while (argv.length) { const a = argv.shift(); if (a === '-o') opt.o = argv.shift(); else if (a.startsWith('--')) opt[a.slice(2)] = argv.shift() ?? ''; else pos.push(a) }
@@ -110,13 +109,6 @@ else if (cmd === 'list') { if (pos[0]) { const m = MK.motions[pos[0]] || die(`no
 else if (cmd === 'preview') {
   const out = path.resolve(opt.o || 'motionkit-preview.html'), html = fs.readFileSync(path.join(ENGINE, 'preview.html'), 'utf8').replace(/<script src="([^"]+)"><\/script>/g, (_, f) => `<script>\n${fs.readFileSync(path.join(ENGINE, f), 'utf8')}</script>`);
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html); console.log('OK ' + out);
-}
-else if (cmd === 'notes') {
-  const dir = path.resolve(process.env.VIDEOMAKER_DIR || path.join(os.homedir(), '.claude', 'videomaker')), url = 'https://github.com/hyouka0904/videomaker.git';
-  const git = (...a) => spawnSync('git', a, { encoding: 'utf8', timeout: 90000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } });
-  const had = fs.existsSync(path.join(dir, 'README.md')), g = had ? git('-C', dir, 'pull', '--ff-only', '--quiet') : git('clone', '--quiet', url, dir);
-  if (!fs.existsSync(path.join(dir, 'README.md'))) console.log(`NO NOTES: cannot get ${url}\n${(g.stderr || String(g.error || '')).trim()}\nIt is a private repository. Go on without it, and tell the user.`);
-  else console.log(`${g.status ? 'NOT UPDATED, using the copy on this computer: ' + (g.stderr || '').trim() + '\n' : ''}NOTES ${dir}\nPaths below are relative to that folder.\n\n${fs.readFileSync(path.join(dir, 'README.md'), 'utf8')}`);
 }
 else if (cmd === 'demo') { const m = MK.motions[pos[0]] || die(`no motion "${pos[0]}"`); console.log(JSON.stringify({ style: 'dark', motion: m.name, params: MK.params(m) }, null, 2)) }
 else { console.log(USAGE); process.exit(cmd ? 1 : 0) }

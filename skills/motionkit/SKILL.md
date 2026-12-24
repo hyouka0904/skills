@@ -1,6 +1,6 @@
 ---
 name: "motionkit"
-description: "Plan and make explainer videos: loads the video-making notes (script writing, structure, worked examples, which motion fits which page), then makes motion graphics: 48 ready animations (labels, zooms, charts, maps, timelines, documents, big text, page transitions) plus 3D scenes built in Blender (models from simple shapes or a 3D file, cutaway, taking apart, assembling, labels), rendered to MP4 or to transparent MOV for a video editor. Use when asked to animate something, make a clip, transition, chart animation, title, callout, 3D or exploded view, to write a video script or storyboard, or to turn one into video pieces. 影片製作、寫稿、排架構、動畫製作、做動畫、轉場、標註、圖表動畫、3D 拆解、把分鏡做成影片。"
+description: "Make motion graphics for explainer videos: 48 ready animations (labels, zooms, charts, maps, timelines, documents, big text, page transitions) plus 3D scenes built in Blender (models from simple shapes or a 3D file, cutaway, taking apart, assembling, labels), rendered to MP4 or to transparent MOV for a video editor. Use when asked to animate something, make a clip, transition, chart animation, title, callout, 3D or exploded view, or to turn a finished script or storyboard into video pieces. Does not research or write scripts; videoscript does. 動畫製作、做動畫、轉場、標註、圖表動畫、3D 拆解、把分鏡做成影片。"
 ---
 
 # Make motion graphics
@@ -8,20 +8,6 @@ description: "Plan and make explainer videos: loads the video-making notes (scri
 Paths below are relative to this skill's folder. You write a small JSON project, a script renders it.
 
 Needs Node 22+, Chrome or Edge, and `ffmpeg`. 3D also needs Blender 5.x. If one is missing, ask before installing it.
-
-## First: load the video-making notes
-
-```
-node scripts/motion.mjs notes
-```
-
-This downloads or updates the private `videomaker` repository in `~/.claude/videomaker` (or `$VIDEOMAKER_DIR`) and prints its README, which says what to read for each kind of task. Then:
-
-- **Idea, sources, script, structure or storyboard**: read the files the README names before writing. Show the page-by-page script to the user and wait for their approval before animating.
-- **A finished script to animate**: read `guides/動作.md`. Motion names there are the same as here.
-- **One specific animation**: the README is enough.
-
-If it prints `NO NOTES`, tell the user in one line and go on with this skill alone. Those notes are private: never copy them into a public place.
 
 ## Rules
 
@@ -32,7 +18,7 @@ If it prints `NO NOTES`, tell the user in one line and go on with this skill alo
 
 ## Steps
 
-1. Pick the motion by what the sentence has to do:
+1. If a script already names a motion for each page, use those. Otherwise pick the motion by what the sentence has to do:
 
    | The script does this | Motions |
    |---|---|
