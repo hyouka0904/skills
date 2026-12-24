@@ -35,7 +35,7 @@ function load(file) {
         const name = v.motion ?? v.transition, m = MK.motions[name];
         if (!m) errs.push(`${at}: no motion called "${name}". Close: ${near(String(name), MK.order).join(', ') || 'run "list"'}`);
         else { if (v.transition !== undefined && !m.transition) errs.push(`${at}: "${name}" cannot be used as a transition`); for (const k in v.params || {}) if (!m.params[k]) errs.push(`${at}.params: "${name}" has no setting "${k}". It has: ${Object.keys(m.params).join(', ')}`) }
-        for (const k in v) if (!['motion', 'transition', 'params', 'sec', 'style', 'duration', 'bg', 'shade', 'over', 'at', 'from', 'speed', 'fadeIn', 'fadeOut', 'note', 'name', 'fps', 'size', 'out', 'transparent', 'fit', 'image', 'text', 'label'].includes(k)) errs.push(`${at}: unknown key "${k}"`);
+        for (const k in v) if (!['motion', 'transition', 'params', 'sec', 'style', 'duration', 'bg', 'shade', 'over', 'at', 'from', 'speed', 'fadeIn', 'fadeOut', 'note', 'name', 'fps', 'size', 'out', 'transparent', 'fit', 'image', 'text', 'label', 'page'].includes(k)) errs.push(`${at}: unknown key "${k}"`);
       }
       if (typeof v.style === 'string' && !MK.styles[v.style]) errs.push(`${at}: no style "${v.style}". Styles: ${Object.keys(MK.styles).join(', ')}`);
       return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'out' || k === 'note' ? x : walk(x, at ? `${at}.${k}` : k)]));
@@ -59,6 +59,15 @@ function beQuiet() {
   if (WIN && n < all && all < 63) { const mask = ((1n << BigInt(n)) - 1n) << BigInt(all - n); spawnSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${process.pid}).ProcessorAffinity=${mask}`], { windowsHide: true }) }
 }
 const run = (bin, args, what) => { const r = spawnSync(bin, args, { encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true }); if (r.status !== 0) die(`${what} failed\n${(r.stderr || r.error?.message || '').split('\n').slice(-12).join('\n')}`); return r.stdout };
+
+// Script pages: [{ page, t0, sec }]. A transition belongs to the page after it.
+function pagesOf(clips) {
+  if (!clips.some(c => c.page != null)) return [];
+  const out = []; let wait = null;
+  for (const c of clips) { const p = c.page, last = out.at(-1); if (p == null) { wait ??= c.t0; continue } if (last && last.page === p) last.sec = c.t0 + c.duration - last.t0; else { const t0 = wait ?? c.t0; if (last) last.sec = t0 - last.t0; if (out.some(x => x.page === p)) die(`page ${p} is in two separate places`); out.push({ page: p, t0, sec: c.t0 + c.duration - t0 }) } wait = null }
+  if (wait != null) out.at(-1).sec = clips.total - out.at(-1).t0; return out;
+}
+const pageName = p => typeof p === 'number' ? String(p).padStart(2, '0') : String(p).replace(/[^\p{L}\p{N}_-]+/gu, '_');
 
 async function render(file) {
   const { project, assets, dir } = load(file), fps = project.fps || 30, [w, h] = project.size || [1920, 1080];
@@ -100,11 +109,18 @@ async function render(file) {
     const dog = setInterval(() => { if (Date.now() - last > 60000) { clearInterval(dog); bad(Error('no progress for 60 seconds')) } }, 5000); dog.unref();
   }).catch(x => { enc.kill(); die(x.message) });
   enc.stdin.end(); if (await encEnd) die('ffmpeg: ' + encErr);
-  fs.renameSync(part, out); console.log(`OK ${out}\n   ${N ? N + ' moments' : `${total.toFixed(2)}s, ${frames} frames, ${w}x${h}@${fps}${alpha ? ', transparent' : ''}`}, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB, took ${((Date.now() - t00) / 1000).toFixed(0)}s`); process.exit(0);
+  fs.renameSync(part, out);
+  const pages = N ? [] : pagesOf(clips), folder = out.replace(/\.\w+$/, '_pages');
+  if (pages.length) {
+    fs.mkdirSync(folder, { recursive: true });
+    for (const p of pages) { const a = Math.round(p.t0 * fps), b = Math.round((p.t0 + p.sec) * fps); run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.max(0, (a - .25) / fps)), '-i', out, '-frames:v', String(b - a), ...(alpha ? post : post.slice(2)), '-threads', '4', path.join(folder, pageName(p.page) + path.extname(out))], 'page ' + p.page) }
+    console.log(`${pages.length} pages in ${folder}`);
+  }
+  console.log(`OK ${out}\n   ${N ? N + ' moments' : `${total.toFixed(2)}s, ${frames} frames, ${w}x${h}@${fps}${alpha ? ', transparent' : ''}`}, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB, took ${((Date.now() - t00) / 1000).toFixed(0)}s`); process.exit(0);
 }
 
 if (cmd === 'render') await render(pos[0]);
-else if (cmd === 'check') { const { project, assets } = load(pos[0]); const l = MK.clips(project); console.log(`OK ${l.length} clip(s), ${l.total.toFixed(2)}s, ${assets.length} file(s)`); l.forEach(n => console.log(`  ${n.t0.toFixed(2).padStart(6)}s  ${n.motion || 'source'}  ${n.duration.toFixed(2)}s`)) }
+else if (cmd === 'check') { const { project, assets } = load(pos[0]); const l = MK.clips(project); console.log(`OK ${l.length} clip(s), ${l.total.toFixed(2)}s, ${assets.length} file(s)`); l.forEach(n => console.log(`  ${n.t0.toFixed(2).padStart(6)}s  ${n.motion || 'source'}  ${n.duration.toFixed(2)}s`)); for (const p of pagesOf(l)) console.log(`  page ${p.page}: ${p.sec.toFixed(2)}s`) }
 else if (cmd === 'list') { if (pos[0]) { const m = MK.motions[pos[0]] || die(`no motion "${pos[0]}". Close: ${near(pos[0], MK.order)}`); console.log(`${m.name} (${m.group}): ${m.desc}${m.transition ? '\nCan be used as a transition' : ''}`); for (const k in m.params) console.log(`  ${k} = ${JSON.stringify(m.params[k][0])}\n      ${m.params[k][1]}`) } else { let g; for (const n of MK.order) { const m = MK.motions[n]; if (m.group !== g) console.log('\n' + (g = m.group)); console.log(`  ${n}${m.transition ? ' *' : ''}  ${m.desc}`) } console.log('\n* can be used as a transition between clips') } }
 else if (cmd === 'preview') {
   const out = path.resolve(opt.o || 'motionkit-preview.html'), html = fs.readFileSync(path.join(ENGINE, 'preview.html'), 'utf8').replace(/<script src="([^"]+)"><\/script>/g, (_, f) => `<script>\n${fs.readFileSync(path.join(ENGINE, f), 'utf8')}</script>`);

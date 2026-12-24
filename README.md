@@ -4,9 +4,10 @@ My Claude Code skill library. `main` is the source of truth.
 
 | Skill | Purpose |
 |---|---|
-| [motionkit](skills/motionkit/SKILL.md) | Make 2D and 3D motion graphics for videos ([how to use](#motionkit)) |
+| [motionkit](skills/motionkit/SKILL.md) | Make the 2D or 3D animation you pick ([how to use](#motionkit)) |
 | [onboard](skills/onboard/SKILL.md) | Write standard agent rules into a project and build its `docs/` |
 | [skillsync](skills/skillsync/SKILL.md) | Sync this library to a machine or cloud session |
+| [videobuild](skills/videobuild/SKILL.md) | Animate a whole video script, choosing the motions itself ([how to use](#videobuild)) |
 | [videoparse](skills/videoparse/SKILL.md) | Turn videos into scripts, shot sheets and key frames an agent can read |
 | [videoscript](skills/videoscript/SKILL.md) | Research a topic and write a page-by-page video script ([how to use](#videoscript)) |
 
@@ -32,7 +33,9 @@ The last command syncs at every session start, so whatever is on `main` gets ins
 
 1. `/videoscript`:給題目,AI 收集資料、選骨架、寫出分頁稿。
 2. 你看過、改到滿意。
-3. `/motionkit`:照分頁稿把每一頁做成動畫,先給你看截圖,再輸出影片。
+3. 做動畫,兩種方式選一種,也可以混用:
+   - `/videobuild`:AI 自己選動畫,把整份分頁稿做完,一頁一個檔案。
+   - `/motionkit`:你指定要用哪個動畫,一個一個做。
 4. 你在剪輯軟體加配音和音樂,拼成影片。
 
 ## videoscript
@@ -48,11 +51,24 @@ The last command syncs at every session start, so whatever is on `main` gets ins
 | 只選骨架 | `/videoscript 這個題目適合哪一種骨架?給我兩個選擇` |
 | 改稿 | `/videoscript 照檢查表幫我改這份稿` |
 
-交出來的是一份分頁稿:每頁的旁白、畫面、動作、來源。動作名稱和 motionkit 一樣,可以直接交給它做。
+交出來的是一份分頁稿:每頁的旁白、畫面、動作、來源。動作名稱和 motionkit 一樣,可以直接拿去做動畫。
+
+## videobuild
+
+AI 讀完整份分頁稿,替每一頁選動畫,用 motionkit 全部做出來。需要的東西和 motionkit 一樣,兩個都要裝。
+
+| 你想要 | 可以這樣說 |
+|---|---|
+| 整份做完 | `/videobuild 把 電梯分頁稿.md 做成動畫` |
+| 指定風格 | `/videobuild 把這份稿做成動畫,用紙本圖解風格` |
+| 先看選了什麼 | `/videobuild 先列出每一頁打算用什麼動畫,不要開始做` |
+| 換掉一頁 | `/videobuild 第 7 頁改用「拉線標註」` |
+
+交出來的是:每頁一個 MP4、一支接好的完整預覽、一張「哪頁用了什麼、為什麼」的表。缺的照片或影片會放「待補」的字卡,不會自己編。
 
 ## motionkit
 
-做影片動畫:平面動作和 3D。只做動畫,不收集資料、不寫稿,那是 [videoscript](#videoscript) 的工作。直接跟 Claude 說要做什麼,或輸入 `/motionkit` 再接你的要求。
+動畫工具箱:**你選要用哪個動畫,它照做**。沒說要用哪個時,會列幾個適合的,並開預覽頁讓你選,不會自己決定。整份稿子要 AI 自己選,用 [videobuild](#videobuild)。
 
 ### 需要先裝
 
@@ -63,11 +79,12 @@ The last command syncs at every session start, so whatever is on `main` gets ins
 
 | 你想要 | 可以這樣說 |
 |---|---|
-| 把稿子變動畫 | `/motionkit 照這份分頁稿,一頁做一段動畫` |
-| 做一個動畫 | `/motionkit 用「拉線標註」標出 engine.png 的三個部位,深色風格` |
+| 看有哪些可以選 | `/motionkit 開預覽頁給我看` |
+| 不確定用哪個 | `/motionkit 我想比較三種電池的容量,有哪些動畫可以選?` |
+| 指定一個動畫 | `/motionkit 用「拉線標註」標出 engine.png 的三個部位,深色風格` |
 | 做 3D | `/motionkit 做一個 3D 馬達,剖開看裡面,再拆開標上零件名字` |
 | 疊在自己的影片上 | `/motionkit 做透明背景的標註,我要放進剪輯軟體` |
-| 看有哪些動作 | `/motionkit 開預覽頁給我看` |
+| 用預覽頁複製的設定 | `/motionkit 用這段設定,文字改成……`(貼上設定) |
 
 ### 有什麼
 

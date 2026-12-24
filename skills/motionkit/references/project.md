@@ -31,6 +31,7 @@ A project is one motion, or `clips` played in a row.
 | `style` | Another style for this clip only |
 | `speed`, `from` | Play faster or slower; skip the first seconds |
 | `fadeIn`, `fadeOut` | Seconds to or from black |
+| `page` | Page number in the script. When clips have one, the render also writes one file per page in `NAME_pages/`. A transition goes with the page after it |
 | `transition`, `sec` | Goes between two clips. It shows the end of one and the start of the next. Motions marked `*` in `list` can do this |
 
 A transition adds its own `sec` to the total length. Settings shared by all motions: `start` (wait before it begins), `sec` (length of each move), and often `step` (gap between items).

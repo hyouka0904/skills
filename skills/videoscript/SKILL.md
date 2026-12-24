@@ -1,11 +1,11 @@
 ---
 name: "videoscript"
-description: "Research a topic and write the script for an explainer video: collect sources, pick a story structure, and write a page-by-page script that says what is spoken, what is shown and which motion to use on each page. Follows the private videomaker notes. Use when asked to research a video topic, write or improve a video script, choose a structure, or make a storyboard. Does not make animations; motionkit does. 影片題目、收集資料、寫稿、選骨架、排架構、分頁稿、分鏡。"
+description: "Research a topic and write the script for an explainer video: collect sources, pick a story structure, and write a page-by-page script that says what is spoken, what is shown and which motion to use on each page. Follows the private videomaker notes. Use when asked to research a video topic, write or improve a video script, choose a structure, or make a storyboard. Does not make animations; videobuild and motionkit do. 影片題目、收集資料、寫稿、選骨架、排架構、分頁稿、分鏡。"
 ---
 
 # Write an explainer video script
 
-This skill ends with a page-by-page script. It does not animate: the `motionkit` skill turns the approved script into video.
+This skill ends with a page-by-page script. It does not animate. After the user approves the script, `videobuild` animates all of it, or the user picks single animations with `motionkit`.
 
 ## Steps
 
@@ -23,7 +23,7 @@ This skill ends with a page-by-page script. It does not animate: the `motionkit`
 
 4. Pick a structure from 寫稿.md. Tell the user which one, why, and what else you considered. Read the matching example in `guides/範例.md`, only that one.
 
-5. Write the script in the hand-over format at the end of 寫稿.md, with the page table from 架構.md. Motion names must come from `guides/動作.md`, so motionkit can use them unchanged. Save it as a Markdown file in the user's project folder.
+5. Write the script in the hand-over format at the end of 寫稿.md, with the page table from 架構.md. Motion names must come from `guides/動作.md`, so videobuild and motionkit can use them unchanged. Save it as a Markdown file in the user's project folder.
 
 6. Go through the checklist in 寫稿.md, fix what fails, then show the user the script and wait. Do not start animating until they approve it.
 
