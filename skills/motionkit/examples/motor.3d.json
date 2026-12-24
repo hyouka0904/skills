@@ -1,0 +1,22 @@
+{
+  "style": "dark",
+  "duration": 9,
+  "view": { "side": 35, "up": 20 },
+  "objects": [
+    { "name": "外殼", "type": "tube", "axis": "x", "r": 1, "inner": 0.9, "len": 2, "material": "metal", "color": "#8d979f" },
+    { "name": "線圈", "type": "tube", "axis": "x", "r": 0.86, "inner": 0.6, "len": 1.5, "material": "copper" },
+    { "name": "轉子", "type": "gear", "axis": "x", "r": 0.56, "teeth": 12, "len": 1.4, "hole": 0.12, "color": "accent" },
+    { "name": "轉軸", "type": "cylinder", "axis": "x", "r": 0.11, "len": 3.2, "material": "metal", "with": "轉子" },
+    { "name": "前蓋", "type": "tube", "axis": "x", "r": 1, "inner": 0.16, "len": 0.18, "at": [1.1, 0, 0], "material": "metal", "color": "#6f7a83" }
+  ],
+  "actions": [
+    { "do": "turn", "at": 0, "sec": 9, "by": -40 },
+    { "do": "cut", "at": 0.8, "sec": 1.2, "side": "front", "keep": ["轉子"], "back": 3.4 },
+    { "do": "spin", "part": "轉子", "at": 0, "sec": 9, "turns": 4 },
+    { "do": "explode", "at": 4.8, "sec": 1.4, "axis": "x", "gap": 0.3 },
+    { "do": "label", "part": "外殼", "at": 6.4 },
+    { "do": "label", "part": "線圈", "at": 6.7 },
+    { "do": "label", "part": "轉子", "at": 7.0 },
+    { "do": "label", "part": "前蓋", "at": 7.3 }
+  ]
+}

@@ -1,0 +1,45 @@
+MK.def({ name: '大字登場', group: '文字和數字', desc: '標題、名詞或大數字出現', step: .25,
+  params: { text: ['核心問題', '大字'], sub: ['', '下面的小字，例如英文'], mode: ['rise', 'rise 從線下升起 / pop 彈出 / slam 砸下來 / type 逐字打 / fade 淡入'], size: [230, '字的大小'], y: [.5, '高低位置，0 到 1'], color: ['', '字的顏色，空白用風格的'], line: [false, '要不要底線'] },
+  dur: p => p.start + p.sec * 2 + 1.5,
+  draw(e, p) {
+    const { P, S, W, H, c } = e, y = H * p.y, q = P(p.start, p.sec), o = { size: p.size, max: W * .88, color: p.color || S.fg }, h = p.size;
+    if (p.mode === 'rise') e.clip(0, y - h * .75, W, h * 1.4, () => q && e.text(p.text, W / 2, y + h * 1.4 * (1 - q), o));
+    else if (p.mode === 'type') { const n = [...String(p.text)], k = Math.floor(e.clamp((e.t - p.start) / (p.sec * 2)) * n.length + .001); const w = Math.min(W * .88, e.measure(p.text, p.size)), z = p.size * Math.min(1, W * .88 / e.measure(p.text, p.size)); e.text(n.slice(0, k).join(''), W / 2 - w / 2, y, { ...o, size: z, align: 'left', max: 0 }); if (k < n.length || Math.floor(e.t * 2) % 2) e.rect(W / 2 - w / 2 + e.measure(n.slice(0, k).join(''), z) + 8, y - z * .45, 10, z * .9, S.accent, e.t > p.start ? 1 : 0) }
+    else if (q) { const z = p.mode === 'pop' ? P(p.start, p.sec, e.EASE.pop) : p.mode === 'slam' ? e.mix(3, 1, P(p.start, p.sec * .6, e.EASE.in)) : 1; e.alpha(p.mode === 'pop' ? q * 2 : q, () => e.at(W / 2, y, z, 0, () => e.text(p.text, 0, 0, o))) }
+    const r = P(p.start + p.sec + p.step, p.sec);
+    if (p.line) e.rect(W / 2 - 300 * r, y + h * .68, 600 * r, 8, S.accent);
+    e.text(p.sub, W / 2, y + h * .72 + 50, { size: 54, color: S.accent, alpha: r, max: W * .8 });
+  } });
+
+{
+const G = '文字和數字', num = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+MK.def({ name: '數字滾動', group: G, desc: '大數字一路跳，越來越慢，停在答案', sec: 1.8,
+  params: { from: [0, '從多少'], to: [18650, '到多少'], decimals: [0, '小數幾位'], prefix: ['', '前面的字，例如 $'], unit: ['元', '單位'], text: ['', '上面的說明'], size: [300, '大小'] },
+  dur: p => p.start + p.sec + 1.8,
+  draw(e, p) { const { W, H, S } = e, q = e.clamp((e.t - p.start) / p.sec), v = e.mix(p.from, p.to, 1 - (1 - q) ** 4), s = p.prefix + num(q >= 1 ? p.to : v, p.decimals), wu = p.unit ? e.measure(p.unit, p.size * .4) + 40 : 0, full = e.measure(p.prefix + num(p.to, p.decimals), p.size), z = Math.min(1, W * .86 / (full + wu)), pop = q >= 1 ? 1 + .06 * Math.sin(Math.min(1, (e.t - p.start - p.sec) / .25) * Math.PI) : 1; e.text(p.text, W / 2, H * .24, { size: 76, max: W * .8, alpha: e.P(p.start * .5, .4) }); e.at(W / 2, H * .53, z * pop, 0, () => { e.text(s, (full - wu) / 2, 0, { size: p.size, align: 'right', color: q >= 1 ? S.accent : S.fg }); e.text(p.unit, (full - wu) / 2 + 40, p.size * .22, { size: p.size * .4, align: 'left', color: S.dim }) }) } });
+
+MK.def({ name: '縮寫展開', group: G, desc: '幾個字母滑開，中間補上完整的字', sec: .9, start: 1,
+  params: { words: [[['S', 'ave'], ['O', 'ur'], ['S', 'lides']], '每個字：[縮寫字母, 後面補的]'], sub: ['', '中文意思'], size: [170, '大小'] },
+  dur: p => p.start + p.sec + 2,
+  draw(e, p) { const { W, H, S } = e, q = e.io(p.start, p.sec), z = p.size, bw = p.words.map(w => e.measure(w[0], z) + z * .4), rest = p.words.map(w => e.measure(w[1], z * .8) + z * .1), gap = z * .28, A = bw.reduce((a, b) => a + b + gap, -gap), B = bw.reduce((a, b, i) => a + b + rest[i] + gap, -gap), k = Math.min(1, W * .9 / e.mix(A, B, q)); e.at(W / 2, H * .46, k, 0, () => { let xa = -A / 2, xb = -B / 2; p.words.forEach((w, i) => { const x = e.mix(xa, xb, q); e.rect(x, -z * .72, bw[i], z * 1.44, S.accent, 1, 6); e.text(w[0], x + bw[i] / 2, z * .04, { size: z, color: MK.inkOn(S.accent) }); e.clip(x + bw[i], -z, rest[i] * q, z * 2, () => e.text(w[1], x + bw[i] + z * .1, z * .08, { size: z * .8, align: 'left' })); xa += bw[i] + gap; xb += bw[i] + rest[i] + gap }) }); e.text(p.sub, W / 2, H * .72, { size: 80, max: W * .8, color: S.accent, alpha: e.P(p.start + p.sec, .5) }) } });
+
+MK.def({ name: '算式接龍', group: G, desc: '算式一塊塊往右接，最後得出答案', sec: .35, step: .5,
+  params: { terms: [['單價 2 元', '×', '每天 1 杯', '×', '365 天'], '算式的每一塊，+ - × ÷ = 會自動變成符號'], result: ['730 元', '答案'], text: ['', '上面的說明'] },
+  dur: p => p.start + p.terms.length * p.step + .8 + 2,
+  draw(e, p) { const { W, H, S } = e, z = 78, op = s => /^[+\-−×÷=*/()（）]$/.test(s), w = p.terms.map(s => op(s) ? 90 : e.measure(s, z) + 70), tot = w.reduce((a, b) => a + b + 16, -16), k = Math.min(1, W * .92 / tot); e.text(p.text, W / 2, H * .16, { size: 72, max: W * .8, alpha: e.P(.1, .4) }); e.at(W / 2, H * .4, k, 0, () => { let x = -tot / 2; p.terms.forEach((s, i) => { const q = e.P(p.start + i * p.step, p.sec); if (q) e.clip(x, -90, w[i] * q, 180, () => { if (!op(s)) e.rect(x, -76, w[i], 152, S.dim, 1, 8); e.text(s, x + w[i] / 2, 4, { size: op(s) ? 90 : z, color: op(s) ? S.fg : MK.inkOn(S.dim) }) }); x += w[i] + 16 }) }); const s = p.start + p.terms.length * p.step + .2, r = e.P(s, .5); if (r) { e.text('=', W / 2, H * .56, { size: 100, alpha: r }); e.tag(p.result, W / 2, H * .73, { size: 150, p: r, max: W * .9 }) } } });
+
+MK.def({ name: '改數字重算', group: G, desc: '調一個數字，曲線跟著重畫，答案跟著變', sec: 1, step: 2.4,
+  params: { label: ['貸款比例', '要調的東西'], unit: ['%', '單位'], max: [100, '圓環滿格是多少'], cases: [[{ value: 80, result: '第 3 年倒', data: [90, 70, 40, 5, 0, 0], bad: true }, { value: 50, result: '第 5 年吃緊', data: [90, 80, 65, 48, 30, 18] }, { value: 20, result: '撐得住', data: [90, 88, 85, 84, 82, 82] }], '每次調的：value、data（曲線的值）、result、bad 是否變紅'], axes: [['時間', '手上的錢'], '橫軸和直軸的名字'] },
+  dur: p => p.start + p.cases.length * p.step + .8,
+  draw(e, p) { const { W, H, S } = e, n = p.cases.length, i = Math.max(0, Math.min(n - 1, Math.floor((e.t - p.start) / p.step))), cs = p.cases[i], s = p.start + i * p.step, prev = p.cases[Math.max(0, i - 1)].value, v = e.mix(i ? prev : 0, cs.value, e.io(s, .5)), col = cs.bad ? S.warn : S.accent, hi = Math.max(...p.cases.flatMap(c => c.data)) * 1.08, X = 760, Y = 170, w = 1000, h = 680; e.circle(370, 430, 210, S.dim, .5, 38); e.circle(370, 430, 210, col, 1, 38, v / p.max); const dec = p.cases.every(c => Number.isInteger(c.value)) ? 0 : 1; e.text(num(v, dec) + p.unit, 370, 434, { size: 110, max: 340 }); e.text(p.label, 370, 730, { size: 66, max: 560 }); e.line([[X, Y - 20], [X, Y + h], [X + w + 20, Y + h]], 1, S.dim, 6); e.text(p.axes[0], X + w, Y + h + 50, { size: 42, align: 'right', color: S.dim }); e.text(p.axes[1], X, Y - 64, { size: 42, align: 'left', color: S.dim }); const pts = d => d.map((q, j) => [X + w * j / (d.length - 1), Y + h * (1 - q / hi)]); for (let k = 0; k < i; k++) e.line(pts(p.cases[k].data), 1, S.dim, 5, { dash: [16, 12] }); const q = e.P(s + .4, p.sec, e.EASE.line), tip = e.line(pts(cs.data), q, col, 12); if (tip) e.circle(...tip, 16, col); e.text(cs.result, X + w / 2, H - 80, { size: 76, max: w, color: col, alpha: e.P(s + .4 + p.sec, .3) }) } });
+
+MK.def({ name: '超大字墊在主體後面', group: G, desc: '超大的字放在主角後面，被擋住一部分', sec: .8,
+  params: { text: ['便宜', '1 到 4 個字最好'], image: ['ship', '前面的主角，要透明背景'], outline: [true, 'true 只有外框 / false 實心'], size: [.62, '主角佔高度多少'] },
+  dur: p => p.start + p.sec + 2,
+  draw(e, p) { const { W, H, S } = e, q = e.P(p.start, p.sec), n = Math.max(1, e.measure(p.text, 100) / 100), z = Math.min(720, W * .94 / n), h = H * p.size, w = h * 16 / 9; e.text(p.text, W / 2 + 260 * (1 - q) - e.t * 8, H * .45, { size: z, alpha: q * (p.outline ? 1 : .8), color: p.outline ? 'none' : S.accent, stroke: p.outline ? S.accent : null, lw: 9 }); const r = e.P(p.start * .4, .6); e.media(p.image, (W - w) / 2, H * .97 - h + 100 * (1 - r), w, h, { fit: 'contain', focus: [.5, 1], alpha: r, color: S.fg }) } });
+
+MK.def({ name: '打叉、打勾、蓋章', group: G, desc: '一項項判定對錯，最後章砸下來', sec: .35, step: .8,
+  params: { items: [[{ text: '靠飯店賺錢', ok: false }, { text: '靠作弊', ok: false }, { text: '靠抽成', ok: true }], 'text 和 ok'], stamp: ['已查證', '最後蓋的章，空白就不蓋'] },
+  dur: p => p.start + .3 + p.items.length * p.step + (p.stamp ? .8 : 0) + 1.4,
+  draw(e, p) { const { W, H, S } = e, n = p.items.length, g = Math.min(230, (H - 160) / n), y0 = H / 2 - (n - 1) * g / 2, x = p.stamp ? 300 : 460, z = Math.min(100, g * .5); p.items.forEach((it, i) => { const y = y0 + i * g, a = e.P(.1 + i * .1, .4), s = p.start + .3 + i * p.step, q = e.P(s, p.sec); e.text(it.text, x + 140, y, { size: z, align: 'left', alpha: a * (it.ok ? 1 : 1 - .5 * q), max: p.stamp ? 780 : 1000 }); e.rect(x - 50, y - 50, 100, 100, S.dim, a, 10, 6); if (it.ok) e.line([[x - 30, y], [x - 6, y + 28], [x + 44, y - 46]], q, S.accent, 18, { cap: 'round' }); else { e.line([[x - 32, y - 32], [x + 32, y + 32]], q * 2, S.warn, 18, { cap: 'round' }); e.line([[x + 32, y - 32], [x - 32, y + 32]], q * 2 - 1, S.warn, 18, { cap: 'round' }) } }); const q = e.P(p.start + .3 + n * p.step + .3, .22, e.EASE.in); if (p.stamp && q) { const w = Math.min(560, e.measure(p.stamp, 130) + 90); e.at(W - 420, H / 2, e.mix(2.8, 1, q), -.2, () => e.alpha(q, () => { e.rect(-w / 2, -115, w, 230, S.warn, 1, 10, 14); e.rect(-w / 2 + 20, -95, w - 40, 190, S.warn, 1, 4, 4); e.text(p.stamp, 0, 6, { size: 130, max: w - 70, color: S.warn }) })) } } });
+}
