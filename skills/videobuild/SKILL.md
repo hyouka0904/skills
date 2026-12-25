@@ -32,7 +32,7 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
    ] }
    ```
 
-   A page may have several clips with the same `page`. A transition counts as part of the page after it, so take its `sec` off that page: page 2 above lasts 10 seconds. Set `start` and `step` so that each item appears when it is spoken.
+   A page may have several clips with the same `page`. A transition counts as part of the page after it, so take its `sec` off that page: page 2 above lasts 10 seconds. Set `start` and `step` so that each item appears when it is spoken. If the user has recorded the narration, put the file in `voice` and the spoken text of each page in `say`, use `@` cues and leave out `duration`: read motionkit's [references/sound.md](../motionkit/references/sound.md).
 
 5. **Check** with `MK check film.json`. It prints the length of every page: compare them with the script.
 
@@ -40,7 +40,7 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
 
 7. **Render** with `MK render film.json` in the background. It writes `film.mp4` and one file per page in `film_pages/`. Look at a few frames of the result.
 
-8. **Report**: a table of page, motion and reason; the motions you changed; what is still 待補; that there is no sound. To change one page, the user names the page and the motion: edit that clip and render again.
+8. **Report**: a table of page, motion and reason; the motions you changed; what is still 待補; whether it has sound. To change one page, the user names the page and the motion: edit that clip and render again.
 
 ## Which motion
 
