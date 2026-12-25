@@ -1,13 +1,13 @@
 ---
 name: "motionkit"
-description: "Make motion graphics for explainer videos: 48 ready animations (labels, zooms, charts, maps, timelines, documents, big text, page transitions) plus 3D scenes built in Blender (models from simple shapes or a 3D file, cutaway, taking apart, assembling, labels), rendered to MP4 or to transparent MOV for a video editor, with optional narration, sound effects and subtitles timed to the spoken words. Use when asked to animate something, make a clip, transition, chart animation, title, callout, 3D or exploded view, or to see which animations there are. The user picks the animation; this skill offers choices and makes it. For a whole script with the motions chosen for them use videobuild; to write a script use videoscript. 動畫製作、做動畫、選動畫、轉場、標註、圖表動畫、3D 拆解、配音、旁白、音效、字幕。"
+description: "Make motion graphics for explainer videos: 48 ready animations (labels, zooms, charts, maps, timelines, documents, big text, page transitions) plus 3D scenes built in Blender (models from simple shapes or a 3D file, cutaway, taking apart, assembling, labels), rendered to MP4 or to transparent MOV for a video editor, with optional sound effects, and with the user's recorded narration lined up so motions and subtitles land on the spoken words. Use when asked to animate something, make a clip, transition, chart animation, title, callout, 3D or exploded view, or to see which animations there are. The user picks the animation; this skill offers choices and makes it. For a whole script with the motions chosen for them use videobuild; to write a script use videoscript. 動畫製作、做動畫、選動畫、轉場、標註、圖表動畫、3D 拆解、音效、字幕、旁白錄音對時間。"
 ---
 
 # Make motion graphics
 
 Paths below are relative to this skill's folder. You write a small JSON project, a script renders it.
 
-Needs Node 22+, Chrome or Edge, and `ffmpeg`. 3D also needs Blender 5.x. Narration also needs Python 3.12+ and a one-time setup. If one is missing, ask before installing it.
+Needs Node 22+, Chrome or Edge, and `ffmpeg`. 3D also needs Blender 5.x. Recorded narration also needs Python 3.12+ and a one-time setup. If one is missing, ask before installing it.
 
 ## Rules
 
@@ -54,11 +54,11 @@ Needs Node 22+, Chrome or Edge, and `ffmpeg`. 3D also needs Blender 5.x. Narrati
 
    Run it in the background when a project is longer than about a minute or has 3D: 3D takes roughly half a second or more per frame at 1080p. Finished 3D is cached in `.motion-cache/`, so changing only the 2D parts is quick.
 
-5. Tell the user the file, its length, what is still a stand-in, and whether it has sound. You cannot hear it: ask them to listen for misread words.
+5. Tell the user the file, its length, what is still a stand-in, and whether it has sound. You cannot hear it: ask them to listen.
 
 ## Narration and sound effects
 
-Only when the user wants sound. [references/sound.md](references/sound.md) has the format. In short: put the spoken text in `say`, and write `"@詞"` where a motion wants seconds, so it lands on that word. The voice is either a built-in one or the user's own recording, lined up automatically.
+Only when the user wants sound. [references/sound.md](references/sound.md) has the format. In short: `sfx` adds effects. With a recording, put its file in `voice` and the spoken text in `say`, and write `"@詞"` where a motion wants seconds, so it lands on that word. This skill does not generate speech.
 
 ## Joining pieces into one video
 
@@ -72,6 +72,6 @@ The user makes pieces one at a time and joins them at the end, so:
 
 ## Notes
 
-- Follow the narration: use `say` and `@` cues, or without sound set `start`, `step` and `duration` by hand.
+- Follow the narration: with a recording use `say` and `@` cues, otherwise set `start`, `step` and `duration` by hand.
 - Rendering runs at low priority on 4 cores. `--cores 8` is faster but the computer may feel slow.
 - If no motion fits, first try nesting one inside another or `over`. To add a new one, copy a similar `MK.def` in `engine/motions-*.js`; it must depend only on time, never on earlier frames.

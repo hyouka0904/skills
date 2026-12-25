@@ -29,12 +29,12 @@ export const sentences = s => (Array.isArray(s) ? s : [s]).flatMap(x => String(x
 export function prepare(project, dir, die) {
   const clips = project.clips || [project], say = clips.filter(c => c.say != null), errs = [];
   if (say.length) {
-    const v = project.voice, rec = typeof v === 'string' ? path.resolve(dir, v) : null; if (rec && !fs.existsSync(rec)) die('voice: file not found: ' + rec);
+    if (typeof project.voice !== 'string') die('"say" needs "voice": the file with the recording of the narration'); const rec = path.resolve(dir, project.voice); if (!fs.existsSync(rec)) die('voice: file not found: ' + rec);
     const lines = say.map(c => sentences(c.say)); lines.forEach((l, i) => { if (!l.length) die(`say is empty in spoken clip ${i + 1}`) });
-    const job = JSON.stringify({ cache: path.join(dir, '.motion-cache', 'voice'), recording: rec, speaker: v?.speaker ?? 3, speed: v?.speed ?? 1, clips: lines });
+    const cache = path.join(dir, '.motion-cache', 'voice'), plain = path.join(cache, 'recording.wav'); fs.mkdirSync(cache, { recursive: true }); wav(plain, read(rec)); // any format, phones record m4a
+    const job = JSON.stringify({ cache, recording: plain, clips: lines });
     let r; for (const py of [process.env.PYTHON, 'python3', 'python'].filter(Boolean)) { r = spawnSync(py, [path.join(HERE, 'voice.py'), 'run'], { input: job, encoding: 'utf8', maxBuffer: 1 << 28, windowsHide: true, env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' } }); if (!r.error) break }
     if (r.error || r.status !== 0) die('voice: ' + (r.error?.message || r.stderr.split('\n').filter(x => x && !/resampler|sample_rate/.test(x)).slice(-4).join('\n')));
-    for (const w of r.stderr.split('\n')) if (/^listen/.test(w)) console.log('NOTE ' + w);
     JSON.parse(r.stdout).forEach((x, i) => { const c = say[i], lead = c.lead ?? .3; c.spoken = { ...x, lead }; c.duration ??= +(lead + x.sec + (c.tail ?? .6)).toFixed(2); if (c.duration < lead + x.sec) errs.push(`clip "${lines[i][0]}": duration ${c.duration}s is shorter than its narration, ${(lead + x.sec).toFixed(2)}s`) });
   }
   const cue = (s, c, at) => {

@@ -32,7 +32,7 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
    ] }
    ```
 
-   A page may have several clips with the same `page`. A transition counts as part of the page after it, so take its `sec` off that page: page 2 above lasts 10 seconds. Set `start` and `step` so that each item appears when it is spoken. If the user wants narration, put the spoken text of each page in `say`, use `@` cues and leave out `duration`: read motionkit's [references/sound.md](../motionkit/references/sound.md).
+   A page may have several clips with the same `page`. A transition counts as part of the page after it, so take its `sec` off that page: page 2 above lasts 10 seconds. Set `start` and `step` so that each item appears when it is spoken. If the user has recorded the narration, put the file in `voice` and the spoken text of each page in `say`, use `@` cues and leave out `duration`: read motionkit's [references/sound.md](../motionkit/references/sound.md).
 
 5. **Check** with `MK check film.json`. It prints the length of every page: compare them with the script.
 

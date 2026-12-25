@@ -1,7 +1,7 @@
 # Narration, sound effects and subtitles
 
 ```json
-{ "voice": { "speaker": 58, "speed": 1.05 },
+{ "voice": "recording.wav",
   "clips": [
     { "say": "井道頂端有一個限速器,靠一條細繩跟著車廂轉。", "motion": "拉線標註",
       "params": { "image": "shaft.svg", "times": ["@限速器", "@細繩"], "points": [ … ] },
@@ -11,13 +11,13 @@
 
 ## Setup, once per machine
 
-`python scripts/voice.py setup` downloads about 550 MB into `~/.cache/motionkit-voice`. Ask the user first. Everything then runs offline and nothing is uploaded. Sound effects alone need no setup.
+Only for recorded narration; sound effects need no setup. `python scripts/voice.py setup` downloads about 200 MB into `~/.cache/motionkit-voice`. Ask the user first. Everything then runs offline and nothing is uploaded.
 
 ## Keys of a clip
 
 | Key | Meaning |
 |---|---|
-| `say` | The spoken text. Without `duration`, the clip lasts as long as the narration |
+| `say` | The spoken text, as recorded. Needs `voice`. Without `duration`, the clip lasts as long as the narration |
 | `lead`, `tail` | Silence before and after it. Default 0.3 and 0.6 seconds |
 | `sfx` | List of `sound` (a name or a file), `at` (seconds or a cue) and `gain` (dB, default 0) |
 
@@ -33,17 +33,14 @@ Allowed in `start`, `times` and `at`, in the clip that has the `say`:
 
 A motion takes time to finish: 大字登場 with `slam` lands about 0.2 to 0.3 seconds after `start`, so put its `thud` there. For 曲線畫出, choose `sec` so that the line ends on its word.
 
-## Voice
+## The recording
 
-| `voice` | Result |
-|---|---|
-| `{ "speaker": 3, "speed": 1 }` | Built-in voice. 3 to 57 are female, 58 to 102 male. `python scripts/voice.py samples DIR` makes clips to choose from |
-| `"recording.wav"` | The user's own recording of every `say`, in order, in one file. It is cut per clip and lined up with the text |
+`voice` is one sound file (wav, mp3, m4a…) with every `say`, in order. It is cut per clip and lined up with the text. There is no built-in voice.
 
-- The accent is mainland Mandarin. The user's own recording sounds best in a finished video.
+- Pause for about half a second between clips, so the cuts fall in silence.
 - Write numbers and symbols the way they are spoken: `百分之一百一十五`, not `115%`.
-- `NOTE listen to this one` means the recogniser heard something else. Ask the user to listen, and reword it if needed.
-- A recording that differs a little from the text is fine. If less than 60% matches, it stops.
+- Small differences from the text are fine. If less than 60% matches, it stops.
+- No recording yet: leave out `say` and set the times by hand, at about 5 characters a second.
 
 ## Sound effects
 

@@ -36,7 +36,7 @@ The last command syncs at every session start, so whatever is on `main` gets ins
 3. 做動畫,兩種方式選一種,也可以混用:
    - `/videobuild`:AI 自己選動畫,把整份分頁稿做完,一頁一個檔案。
    - `/motionkit`:你指定要用哪個動畫,一個一個做,最後說一聲就接成一支。
-4. 配音和音效可以一起做(選用),再到剪輯軟體加音樂、拼成影片。
+4. 音效可以一起做;有錄好的旁白,動畫會自動對準說到的詞(都是選用)。再到剪輯軟體加音樂、拼成影片。
 
 ## videoscript
 

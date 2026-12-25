@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Speech for motion.mjs: read sentences aloud, or line a recording up with its script, and report when every character is spoken.
+"""Line a recording up with its script for motion.mjs, and report when every character is spoken.
 
-voice.py setup            install into a private folder and download the models (about 550 MB)
-voice.py samples OUTDIR   one short clip per voice, to choose from
-voice.py run              used by motion.mjs: a job on stdin, timings on stdout
+voice.py setup   install into a private folder and download the speech recognition model (about 200 MB)
+voice.py run     used by motion.mjs: a job on stdin, timings on stdout
 """
 import difflib, hashlib, json, os, re, subprocess, sys, tarfile, urllib.request
 from pathlib import Path
@@ -11,9 +10,7 @@ from pathlib import Path
 HOME = Path(os.environ.get("MOTIONKIT_VOICE") or Path.home() / ".cache" / "motionkit-voice")
 PY = HOME / "venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 BASE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
-TTS, ASR = HOME / "kokoro-multi-lang-v1_1", HOME / "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
-SAMPLES = [3, 10, 20, 30, 45, 58, 64, 70, 80, 90]
-RATE = 16000
+ASR = HOME / "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
 
 
 def setup():
@@ -21,12 +18,10 @@ def setup():
     if not PY.exists():
         subprocess.run([sys.executable, "-m", "venv", str(HOME / "venv")], check=True)
     subprocess.run([str(PY), "-m", "pip", "install", "-q", "sherpa-onnx", "numpy", "soundfile", "opencc"], check=True)
-    for kind, d in (("tts-models", TTS), ("asr-models", ASR)):
-        if (d / "tokens.txt").exists():
-            continue
-        tmp = HOME / (d.name + ".tar.bz2")
-        print("downloading", d.name, flush=True)
-        urllib.request.urlretrieve(f"{BASE}{kind}/{d.name}.tar.bz2", tmp)
+    if not (ASR / "tokens.txt").exists():
+        tmp = HOME / (ASR.name + ".tar.bz2")
+        print("downloading", ASR.name, flush=True)
+        urllib.request.urlretrieve(f"{BASE}asr-models/{ASR.name}.tar.bz2", tmp)
         with tarfile.open(tmp) as t:
             t.extractall(HOME, filter="data")
         tmp.unlink()
@@ -37,16 +32,7 @@ def engines():
     import opencc, sherpa_onnx as so
     simple = opencc.OpenCC("t2s").convert
     asr = so.OfflineRecognizer.from_sense_voice(model=str(ASR / "model.int8.onnx"), tokens=str(ASR / "tokens.txt"), language="auto", num_threads=4)
-    box = {}
-
-    def tts():
-        if not box:
-            k = so.OfflineTtsKokoroModelConfig(model=str(TTS / "model.onnx"), voices=str(TTS / "voices.bin"), tokens=str(TTS / "tokens.txt"),
-                                               data_dir=str(TTS / "espeak-ng-data"), dict_dir=str(TTS / "dict"), lexicon=f"{TTS / 'lexicon-us-en.txt'},{TTS / 'lexicon-zh.txt'}")
-            box["t"] = so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(kokoro=k, num_threads=4),
-                                                       rule_fsts=",".join(str(TTS / f"{n}-zh.fst") for n in ("date", "phone", "number"))))
-        return box["t"]
-    return simple, asr, tts
+    return simple, asr
 
 
 def loud(x, sr, hop=.01):
@@ -95,52 +81,28 @@ def align(simple, text, hear, t0, t1):
     return times, len(known) / max(1, len(idx))
 
 
-def trim(x, sr):
-    import numpy as np
-    on = np.flatnonzero(loud(x, sr))
-    return x if not len(on) else x[max(0, int((on[0] * .01 - .03) * sr)):int((on[-1] * .01 + .08) * sr)]
-
-
 def run():
     import numpy as np, soundfile as sf
     job = json.load(sys.stdin); cache = Path(job["cache"]); cache.mkdir(parents=True, exist_ok=True)
-    simple, asr, tts = engines(); out, low = [], []
-    if job.get("recording"):
-        x, sr = sf.read(job["recording"], dtype="float32", always_2d=True); x = x.mean(1)
-        text = "".join("".join(c) for c in job["clips"]); hear = heard(asr, x, sr)
-        if not hear:
-            sys.exit("no speech found in the recording")
-        on = loud(x, sr); times, ok = align(simple, text, hear, hear[0][1], len(on) * .01)
-        if ok < .6:
-            sys.exit(f"the recording does not match the script: only {ok:.0%} of the characters were found")
-        quiet = lambda a, b: next(((i + .5) * .01 for i in sorted(range(int(a * 100), max(int(a * 100) + 1, min(int(b * 100), len(on)))), key=lambda i: -gap(on, i))), a)
-        n, firsts = 0, []
-        for c in job["clips"]:
-            firsts.append(n); n += len("".join(c))
-        # cut between clips in the longest pause around the change
-        cuts = [0.0] + [quiet(max(0, times[f] - .9), times[f] + .1) for f in firsts[1:]] + [len(x) / sr]
-        for f, c, a, b in zip(firsts, job["clips"], cuts, cuts[1:]):
-            y = x[int(a * sr):int(b * sr)]; act = np.flatnonzero(loud(y, sr)); s = max(0, act[0] * .01 - .05) if len(act) else 0; e = act[-1] * .01 + .15 if len(act) else len(y) / sr
-            y = y[int(s * sr):int(e * sr)]; key = hashlib.sha1(y.tobytes()).hexdigest()[:16]; p = cache / f"{key}.wav"; sf.write(p, y, sr)
-            t = [max(0, v - a - s) for v in times[f:f + len("".join(c))]]
-            out.append(pack(c, t, len(y) / sr, p))
-    else:
-        for c in job["clips"]:
-            key = hashlib.sha1(json.dumps([c, job["speaker"], job["speed"], 3], ensure_ascii=False).encode()).hexdigest()[:16]; p = cache / f"{key}.wav"; q = cache / f"{key}.json"
-            if p.exists() and q.exists():
-                out.append({**json.loads(q.read_text("utf-8")), "file": str(p)}); continue
-            parts, t, at = [], [], 0.0
-            for s in c:
-                g = tts().generate(simple(s), sid=job["speaker"], speed=job["speed"]); sr = g.sample_rate; y = trim(np.array(g.samples, dtype="float32"), sr)
-                if not len(y):
-                    sys.exit("nothing to say in: " + s)
-                tt, ok = align(simple, s, heard(asr, y, sr), 0, len(y) / sr)
-                if ok < .7:
-                    low.append(s)
-                t += [at + v for v in tt]; gap_ = np.zeros(int(.32 * sr), "float32"); parts += [y, gap_]; at += (len(y) + len(gap_)) / sr
-            y = np.concatenate(parts[:-1]); sf.write(p, y, sr); r = pack(c, t, len(y) / sr, p); q.write_text(json.dumps(r, ensure_ascii=False), "utf-8"); out.append(r)
-    for s in low:
-        print("listen to this one, it may be misread: " + s, file=sys.stderr)
+    simple, asr = engines(); out = []
+    x, sr = sf.read(job["recording"], dtype="float32", always_2d=True); x = x.mean(1)
+    text = "".join("".join(c) for c in job["clips"]); hear = heard(asr, x, sr)
+    if not hear:
+        sys.exit("no speech found in the recording")
+    on = loud(x, sr); times, ok = align(simple, text, hear, hear[0][1], len(on) * .01)
+    if ok < .6:
+        sys.exit(f"the recording does not match the script: only {ok:.0%} of the characters were found")
+    quiet = lambda a, b: next(((i + .5) * .01 for i in sorted(range(int(a * 100), max(int(a * 100) + 1, min(int(b * 100), len(on)))), key=lambda i: -gap(on, i))), a)
+    n, firsts = 0, []
+    for c in job["clips"]:
+        firsts.append(n); n += len("".join(c))
+    # cut between clips in the longest pause around the change
+    cuts = [0.0] + [quiet(max(0, times[f] - .9), times[f] + .1) for f in firsts[1:]] + [len(x) / sr]
+    for f, c, a, b in zip(firsts, job["clips"], cuts, cuts[1:]):
+        y = x[int(a * sr):int(b * sr)]; act = np.flatnonzero(loud(y, sr)); s = max(0, act[0] * .01 - .05) if len(act) else 0; e = act[-1] * .01 + .15 if len(act) else len(y) / sr
+        y = y[int(s * sr):int(e * sr)]; key = hashlib.sha1(y.tobytes()).hexdigest()[:16]; p = cache / f"{key}.wav"; sf.write(p, y, sr)
+        t = [max(0, v - a - s) for v in times[f:f + len("".join(c))]]
+        out.append(pack(c, t, len(y) / sr, p))
     json.dump(out, sys.stdout, ensure_ascii=False)
 
 
@@ -158,23 +120,15 @@ def pack(sentences, times, sec, path):
     return {"file": str(path), "sec": round(sec, 3), "text": "".join(sentences), "times": [round(t, 3) for t in times], "lens": [len(s) for s in sentences]}
 
 
-def samples(folder):
-    import numpy as np, soundfile as sf
-    _, _, tts = engines(); d = Path(folder); d.mkdir(parents=True, exist_ok=True)
-    for n in SAMPLES:
-        g = tts().generate("你好，这是配音的试听。电梯的钢索如果全断了，会怎么样？", sid=n, speed=1.0)
-        sf.write(d / f"voice_{n:02d}.wav", np.array(g.samples, dtype="float32"), g.sample_rate); print("voice", n)
-
-
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "setup":
         setup()
-    elif cmd in ("run", "samples"):
-        if not PY.exists() or not (TTS / "tokens.txt").exists() or not (ASR / "tokens.txt").exists():
-            sys.exit("voice is not set up. Run: python voice.py setup")
+    elif cmd == "run":
+        if not PY.exists() or not (ASR / "tokens.txt").exists():
+            sys.exit("lining up a recording is not set up. Run: python voice.py setup")
         if Path(sys.prefix).resolve() != (HOME / "venv").resolve():
             sys.exit(subprocess.run([str(PY), __file__, *sys.argv[1:]]).returncode)
-        run() if cmd == "run" else samples(sys.argv[2])
+        run()
     else:
         print(__doc__)

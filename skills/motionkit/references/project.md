@@ -16,7 +16,7 @@ A project is one motion, or `clips` played in a row.
 | `style` | A style name, or an object (below) |
 | `fps`, `size` | Default 30 and 1920 x 1080. Only 16:9 |
 | `transparent` | `true` makes a `.mov` with a see-through background |
-| `voice` | Which voice reads `say`, or a recording. See [sound.md](sound.md) |
+| `voice` | The recording of the narration in `say`. See [sound.md](sound.md) |
 | `out` | Output file, relative to the project |
 
 ## Clips
