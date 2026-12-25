@@ -61,6 +61,8 @@ function probe(file) {
 const find = (names, extra) => { for (const n of extra) if (n && fs.existsSync(n)) return n; for (const n of names) { const r = spawnSync(WIN ? 'where' : 'which', [n], { encoding: 'utf8' }); if (r.status === 0) return r.stdout.split(/\r?\n/)[0].trim() } };
 const pf = ['ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'].map(k => process.env[k]).filter(Boolean);
 const chromePath = () => find(['google-chrome', 'chromium', 'chrome', 'msedge'], [process.env.CHROME, ...pf.map(p => p + '/Google/Chrome/Application/chrome.exe'), ...pf.map(p => p + '/Microsoft/Edge/Application/msedge.exe'), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']) || die('Chrome or Edge not found. Set CHROME to its path');
+// Chrome refuses to start as root on Linux (containers, cloud sessions) unless its sandbox is off. It only opens our own local page.
+const chromeFlags = process.platform === 'linux' && process.getuid() === 0 ? ['--no-sandbox'] : [];
 export const blenderPath = () => { const dirs = pf.flatMap(p => { const d = p + '/Blender Foundation'; return fs.existsSync(d) ? fs.readdirSync(d).sort().reverse().map(x => `${d}/${x}/blender.exe`) : [] }); return find(['blender'], [process.env.BLENDER, ...dirs, '/Applications/Blender.app/Contents/MacOS/Blender']) || die('Blender not found. Set BLENDER to its path') };
 
 // Low priority and few cores for this process; Chrome, ffmpeg and Blender inherit both.
@@ -115,7 +117,8 @@ async function render(file) {
         if (!enc.stdin.write(d)) await Promise.race([new Promise(r => enc.stdin.once('drain', r)), encEnd]); done++; if (!N && done % (fps * 5) === 0) console.log(`${done}/${times.length} frames`); s.end() }); return }
       const f = path.join(ENGINE, path.basename(q.url.split('?')[0])); fs.existsSync(f) && fs.statSync(f).isFile() ? send(f) : (s.statusCode = 404, s.end());
     });
-    srv.listen(0, '127.0.0.1', () => { chrome = spawn(chromePath(), ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--force-color-profile=srgb', '--disable-background-timer-throttling', `--user-data-dir=${path.join(work, 'profile')}`, `http://127.0.0.1:${srv.address().port}/render.html`], { stdio: 'ignore', windowsHide: true }); chrome.on('error', bad) });
+    srv.listen(0, '127.0.0.1', () => { chrome = spawn(chromePath(), ['--headless=new', ...chromeFlags, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--force-color-profile=srgb', '--disable-background-timer-throttling', `--user-data-dir=${path.join(work, 'profile')}`, `http://127.0.0.1:${srv.address().port}/render.html`], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+      let chromeErr = ''; chrome.stderr.on('data', d => chromeErr = (chromeErr + d).slice(-2000)); chrome.on('error', bad); chrome.on('close', code => { if (code) bad(Error(`Chrome stopped (exit code ${code}): ${chromeErr.trim()}`)) }) });
     const dog = setInterval(() => { if (Date.now() - last > 60000) { clearInterval(dog); bad(Error('no progress for 60 seconds')) } }, 5000); dog.unref();
   }).catch(x => { enc.kill(); die(x.message) });
   enc.stdin.end(); if (await encEnd) die('ffmpeg: ' + encErr);
