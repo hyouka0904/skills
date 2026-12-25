@@ -13,10 +13,12 @@ var MK = { W: 1920, H: 1080, motions: {}, order: [], styles: {}, missing: [], as
 
   // m: {name, group, desc, params:{key:[default, meaning]}, dur:(p)=>seconds, draw:(e,p)=>void, transition?:{params used between clips}}
   MK.def = m => {
-    m.params = { start: [m.start ?? .4, '幾秒後開始'], sec: [m.sec ?? .6, '每個動作幾秒'], ...(m.step != null ? { step: [m.step, '一個接一個的間隔秒數'] } : {}), ...m.params };
+    m.params = { start: [m.start ?? .4, '幾秒後開始'], sec: [m.sec ?? .6, '每個動作幾秒'], ...(m.step != null ? { step: [m.step, '一個接一個的間隔秒數'] } : {}), ...(/MK\.when\(/.test(m.draw) ? { times: [[], '每一項各自出現的秒數，取代 start 和 step'] } : {}), ...m.params };
     MK.motions[m.name] = m; MK.order.push(m.name);
   };
-  MK.params = (m, given = {}) => { const o = {}; for (const k in m.params) o[k] = given[k] ?? m.params[k][0]; return o };
+  // With times, start and step follow them, so lengths and leftovers still add up
+  MK.params = (m, given = {}) => { const o = {}; for (const k in m.params) o[k] = given[k] ?? m.params[k][0]; const l = o.times; if (l?.length) { o.start = l[0]; if (l.length > 1) o.step = (l.at(-1) - l[0]) / (l.length - 1) } return o };
+  MK.when = (p, i) => p.times?.[i] ?? (p.times?.length ? p.times.at(-1) + (i - p.times.length + 1) * p.step : p.start + i * p.step); // when item i begins
   MK.style = s => {
     if (s && s.card && s.feel) return s;
     if (s && typeof s === 'object') return { ...MK.style(s.base), ...s };

@@ -31,7 +31,7 @@ MK.def({ name: '圓圖彈出', group: G, desc: '圓形小圖一個接一個冒�
   dur: p => p.start + p.items.length * p.step + p.sec + 1.5,
   draw(e, p) {
     const { W, H, S } = e, n = p.items.length, gap = (W - 160) / n, r = Math.min(gap * .4, 230), y = H * (p.title ? .52 : .46); e.text(p.title, W / 2, H * .15, { size: 84, max: W * .8, alpha: e.P(p.start, .4) });
-    p.items.forEach((it, i) => { const s = p.start + i * p.step, q = e.P(s, p.sec, e.EASE.pop), x = 80 + gap * (i + .5); if (e.t < s) return; e.at(x, y, q, 0, () => { e.clipCircle(0, 0, r, () => e.media(it.image ?? it, -r * 1.02, -r * 1.02, r * 2.04, r * 2.04, { k: i })); e.circle(0, 0, r, S.accent, 1, 10) }); e.text(lab(it), x, y + r + 80, { size: 54, max: gap * .92, alpha: e.P(s + p.sec * .6, .3) }) });
+    p.items.forEach((it, i) => { const s = MK.when(p, i), q = e.P(s, p.sec, e.EASE.pop), x = 80 + gap * (i + .5); if (e.t < s) return; e.at(x, y, q, 0, () => { e.clipCircle(0, 0, r, () => e.media(it.image ?? it, -r * 1.02, -r * 1.02, r * 2.04, r * 2.04, { k: i })); e.circle(0, 0, r, S.accent, 1, 10) }); e.text(lab(it), x, y + r + 80, { size: 54, max: gap * .92, alpha: e.P(s + p.sec * .6, .3) }) });
   } });
 
 MK.def({ name: '拉開對比', group: G, desc: '一張往旁邊拉開，露出另一張並排比', sec: .8,
@@ -51,9 +51,9 @@ MK.def({ name: '零件逐個加', group: G, desc: '從最基本的開始，一�
   dur: p => p.start + p.parts.length * p.step + 1.4,
   draw(e, p) {
     const { W, H, S } = e; if (p.base) e.media(p.base, 0, 0, W, H, { fit: 'contain' });
-    p.parts.forEach((a, i) => { const s = p.start + i * p.step, q = e.P(s, p.sec); if (!q) return; const [x, y, w, h] = a.box || [0, 0, 1, 1], [dx, dy] = { top: [0, -.35], left: [-.35, 0], right: [.35, 0], bottom: [0, .35] }[a.from || (i ? 'top' : 'bottom')], X = (x + dx * (1 - q)) * W, Y = (y + dy * (1 - q)) * H;
+    p.parts.forEach((a, i) => { const s = MK.when(p, i), q = e.P(s, p.sec); if (!q) return; const [x, y, w, h] = a.box || [0, 0, 1, 1], [dx, dy] = { top: [0, -.35], left: [-.35, 0], right: [.35, 0], bottom: [0, .35] }[a.from || (i ? 'top' : 'bottom')], X = (x + dx * (1 - q)) * W, Y = (y + dy * (1 - q)) * H;
       e.alpha(q * 1.6, () => { a.image !== undefined ? e.media(a.image, X, Y, w * W, h * H, { fit: a.fit || 'contain' }) : e.rect(X, Y, w * W, h * H, a.color || S.dim, 1, 10); const g = e.P(s + p.sec * .8, .5); if (g > 0 && g < 1) e.rect(X - 12 * g, Y - 12 * g, w * W + 24 * g, h * H + 24 * g, S.accent, 1 - g, 12, 6) });
-      if (a.label) { const r = e.P(s + p.sec * .7, .35), now = i === p.parts.length - 1 ? 1 : 1 - e.P(s + p.step + p.sec * .5, .3); e.text(a.label, W / 2, H * .93, { size: 70, max: W * .8, alpha: r * now, color: S.accent }) } });
+      if (a.label) { const r = e.P(s + p.sec * .7, .35), now = i === p.parts.length - 1 ? 1 : 1 - e.P(MK.when(p, i + 1) + p.sec * .5, .3); e.text(a.label, W / 2, H * .93, { size: 70, max: W * .8, alpha: r * now, color: S.accent }) } });
   } });
 
 MK.def({ name: '長出外殼', group: G, desc: '外殼合上或打開，裡面和外面互相換', sec: 1, start: .8,
@@ -81,7 +81,7 @@ MK.def({ name: '講完縮到角落', group: G, desc: '講完的圖縮小排到�
   dur: p => p.start + p.items.length * p.step + (p.last ? .8 : 0),
   draw(e, p) {
     const { W, H, mix } = e, n = p.items.length, sh = Math.min(250, (H - 120) / n - 40), sw = sh * 16 / 9, R = p.side !== 'left', sx = R ? W - sw - 80 : 80, bw = 1060, bh = bw * 9 / 16, bx = R ? 110 : W - bw - 110, by = (H - bh) / 2 - 40;
-    p.items.forEach((it, i) => { const s = p.start + i * p.step, a = e.P(s, .4); if (!a) return; const q = i < n - 1 || p.last ? e.io(s + p.step - p.sec, p.sec) : 0, y = (H - n * sh - (n - 1) * 40) / 2 + i * (sh + 40); e.alpha(a, () => { e.frame(it.image ?? it, mix(bx, sx, q), mix(by + 40 * (1 - a), y, q), mix(bw, sw, q), mix(bh, sh, q), { k: i, t: e.t - s }); e.text(lab(it), bx + bw / 2, by + bh + 90, { size: 72, max: bw, alpha: 1 - q * 3 }); if (q) e.tag(lab(it) || String(i + 1), mix(bx, sx, q) + 10, y + sh - 26, { align: 'left', size: 32, max: sw, p: e.clamp(q * 3 - 2) }) }) });
+    p.items.forEach((it, i) => { const s = MK.when(p, i), a = e.P(s, .4); if (!a) return; const q = i < n - 1 || p.last ? e.io(MK.when(p, i + 1) - p.sec, p.sec) : 0, y = (H - n * sh - (n - 1) * 40) / 2 + i * (sh + 40); e.alpha(a, () => { e.frame(it.image ?? it, mix(bx, sx, q), mix(by + 40 * (1 - a), y, q), mix(bw, sw, q), mix(bh, sh, q), { k: i, t: e.t - s }); e.text(lab(it), bx + bw / 2, by + bh + 90, { size: 72, max: bw, alpha: 1 - q * 3 }); if (q) e.tag(lab(it) || String(i + 1), mix(bx, sx, q) + 10, y + sh - 26, { align: 'left', size: 32, max: sw, p: e.clamp(q * 3 - 2) }) }) });
   } });
 
 MK.def({ name: '一個變無數個', group: G, desc: '先看一個，鏡頭退後發現有一大片', sec: 1.8, start: 1,

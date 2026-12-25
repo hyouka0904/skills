@@ -16,6 +16,7 @@ A project is one motion, or `clips` played in a row.
 | `style` | A style name, or an object (below) |
 | `fps`, `size` | Default 30 and 1920 x 1080. Only 16:9 |
 | `transparent` | `true` makes a `.mov` with a see-through background |
+| `voice` | Which voice reads `say`, or a recording. See [sound.md](sound.md) |
 | `out` | Output file, relative to the project |
 
 ## Clips
@@ -32,9 +33,10 @@ A project is one motion, or `clips` played in a row.
 | `speed`, `from` | Play faster or slower; skip the first seconds |
 | `fadeIn`, `fadeOut` | Seconds to or from black |
 | `page` | Page number in the script. When clips have one, the render also writes one file per page in `NAME_pages/`. A transition goes with the page after it |
+| `say`, `sfx`, `lead`, `tail` | Narration and sound effects. See [sound.md](sound.md) |
 | `transition`, `sec` | Goes between two clips. It shows the end of one and the start of the next. Motions marked `*` in `list` can do this |
 
-A transition adds its own `sec` to the total length. Settings shared by all motions: `start` (wait before it begins), `sec` (length of each move), and often `step` (gap between items).
+A transition adds its own `sec` to the total length. Settings shared by all motions: `start` (wait before it begins), `sec` (length of each move), and often `step` (gap between items). Motions that list `times` also take one moment per item, such as `[0.5, 2.1, 3]`, instead of `start` and `step`.
 
 ## Media
 
