@@ -17,13 +17,15 @@ var MK = { W: 1920, H: 1080, motions: {}, order: [], styles: {}, missing: [], as
 
   // m: {name, group, desc, params:{key:[default, meaning]}, dur:(p)=>seconds, draw:(e,p)=>void, transition?:{params used between clips}}
   MK.def = m => {
-    m.params = { start: [m.start ?? .4, '幾秒後開始'], sec: [m.sec ?? .6, '每個動作幾秒'], ...(m.step != null ? { step: [m.step, '一個接一個的間隔秒數'] } : {}), ...m.params };
+    m.params = { start: [m.start ?? .4, '幾秒後開始'], sec: [m.sec ?? .6, '每個動作幾秒'], ...(m.step != null ? { step: [m.step, '一個接一個的間隔秒數'] } : {}), ...(/MK\.when\(/.test(m.draw) ? { times: [[], '每一項各自出現的秒數，取代 start 和 step'] } : {}), ...m.params };
     MK.motions[m.name] = m; MK.order.push(m.name);
   };
   // Defaults double as the demo. Once a project brings its own content, demo words, marks and extras it did not set become blank
-  const DEMO = new Set('sub word text title source credit stamp tag unit answer left label result back points marks mark labels axes range pick'.split(' ')), OPTION = new Set('start sec step mode from dir side shape order link frame font color'.split(' '));
+  const DEMO = new Set('sub word text title source credit stamp tag unit answer left label result back points marks mark labels axes range pick'.split(' ')), OPTION = new Set('start sec step times mode from dir side shape order link frame font color'.split(' '));
   MK.blank = (m, k) => { const d = m.params[k][0]; return m.blank && k in m.blank ? m.blank[k] : !DEMO.has(k) || typeof d === 'number' || typeof d === 'boolean' ? undefined : Array.isArray(d) ? k === 'axes' ? ['', ''] : [] : typeof d === 'string' ? '' : undefined };
-  MK.params = (m, given = {}) => { const o = {}, own = Object.keys(given).some(k => m.params[k] && !OPTION.has(k) && typeof m.params[k][0] !== 'number' && typeof m.params[k][0] !== 'boolean'); for (const k in m.params) o[k] = given[k] ?? (own ? MK.blank(m, k) : undefined) ?? m.params[k][0]; return o };
+  MK.params = (m, given = {}) => { const o = {}, own = Object.keys(given).some(k => m.params[k] && !OPTION.has(k) && typeof m.params[k][0] !== 'number' && typeof m.params[k][0] !== 'boolean'); for (const k in m.params) o[k] = given[k] ?? (own ? MK.blank(m, k) : undefined) ?? m.params[k][0]; const l = o.times; if (l?.length) { o.start = l[0]; if (l.length > 1) o.step = (l.at(-1) - l[0]) / (l.length - 1) } return o };
+  // When item i begins. With times, start and step above follow them, so lengths and leftovers still add up
+  MK.when = (p, i, lead = 0) => p.times?.[i] ?? (p.times?.length ? p.times.at(-1) + (i - p.times.length + 1) * p.step : p.start + lead + i * p.step);
   MK.style = s => {
     if (s && s.card && s.feel) return s;
     if (s && typeof s === 'object') return { ...MK.style(s.base), ...s };

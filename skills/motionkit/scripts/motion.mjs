@@ -2,11 +2,13 @@
 // Render motion projects to video. Needs Node 22+, Chrome or Edge, and ffmpeg. No npm packages.
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import vm from 'node:vm';
 import { spawn, spawnSync } from 'node:child_process'; import { fileURLToPath, pathToFileURL } from 'node:url'; import { createHash } from 'node:crypto';
+import { SOUNDS, mix, prepare, subtitles } from './sound.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ENGINE = path.join(HERE, '..', 'engine'), WIN = process.platform === 'win32';
 const USAGE = `motion.mjs render FILE.json [-o OUT] [--sheet N] [--cores N]   make a video (or a picture of N moments)
 motion.mjs list [NAME]                                       list motions, or the settings of one
 motion.mjs check FILE.json                                   check a project without rendering
 motion.mjs demo NAME                                         print a ready-to-edit project for a motion
+motion.mjs sounds [-o DIR]                                    list the built-in sound effects, or save them as files
 motion.mjs preview [-o OUT.html]                             make one page that plays every motion`;
 const die = m => { console.error('ERROR: ' + m); process.exit(1) };
 const argv = process.argv.slice(2), cmd = argv.shift(), opt = {}, pos = [];
@@ -35,16 +37,17 @@ function load(file) {
         const name = v.motion ?? v.transition, m = MK.motions[name];
         if (!m) errs.push(`${at}: no motion called "${name}". Close: ${near(String(name), MK.order).join(', ') || 'run "list"'}`);
         else { if (v.transition !== undefined && !m.transition) errs.push(`${at}: "${name}" cannot be used as a transition`); for (const k in v.params || {}) if (!m.params[k]) errs.push(`${at}.params: "${name}" has no setting "${k}". It has: ${Object.keys(m.params).join(', ')}`) }
-        for (const k in v) if (!['motion', 'transition', 'params', 'sec', 'style', 'duration', 'bg', 'shade', 'over', 'at', 'from', 'speed', 'fadeIn', 'fadeOut', 'note', 'name', 'fps', 'size', 'out', 'transparent', 'fit', 'image', 'text', 'label', 'page'].includes(k)) errs.push(`${at}: unknown key "${k}"`);
+        for (const k in v) if (!['motion', 'transition', 'params', 'sec', 'style', 'duration', 'bg', 'shade', 'over', 'at', 'from', 'speed', 'fadeIn', 'fadeOut', 'note', 'name', 'fps', 'size', 'out', 'transparent', 'fit', 'image', 'text', 'label', 'page', 'say', 'lead', 'tail', 'sfx'].includes(k)) errs.push(`${at}: unknown key "${k}"`);
       }
       if (typeof v.style === 'string' && !MK.styles[v.style]) errs.push(`${at}: no style "${v.style}". Styles: ${Object.keys(MK.styles).join(', ')}`);
-      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'out' || k === 'note' ? x : walk(x, at ? `${at}.${k}` : k)]));
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ['out', 'note', 'say', 'sfx'].includes(k) || (k === 'voice' && !at) ? x : walk(x, at ? `${at}.${k}` : k)]));
     }
     return v;
   };
   const project = walk(raw, '');
   if (!project.clips && !project.motion && project.source == null) errs.push('needs "motion" or "clips"');
   if (errs.length) die('\n  ' + errs.join('\n  '));
+  if (errs.push(...prepare(project, dir, die))) die('\n  ' + errs.join('\n  '));
   // A clip that only plays a video lasts as long as the video
   for (const c of project.clips || [project]) { const r = c.source?.src || c.source; if (r?.kind === 'video' && c.duration == null && !r.fps) { const d = probe(assets[+r.asset].file).sec; if (d) c.duration = Math.max(.1, (d - (c.from || c.source.from || 0)) / (c.speed || 1)) } }
   return { project, assets, dir };
@@ -58,6 +61,8 @@ function probe(file) {
 const find = (names, extra) => { for (const n of extra) if (n && fs.existsSync(n)) return n; for (const n of names) { const r = spawnSync(WIN ? 'where' : 'which', [n], { encoding: 'utf8' }); if (r.status === 0) return r.stdout.split(/\r?\n/)[0].trim() } };
 const pf = ['ProgramFiles', 'ProgramFiles(x86)', 'LOCALAPPDATA'].map(k => process.env[k]).filter(Boolean);
 const chromePath = () => find(['google-chrome', 'chromium', 'chrome', 'msedge'], [process.env.CHROME, ...pf.map(p => p + '/Google/Chrome/Application/chrome.exe'), ...pf.map(p => p + '/Microsoft/Edge/Application/msedge.exe'), '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome']) || die('Chrome or Edge not found. Set CHROME to its path');
+// Chrome refuses to start as root on Linux (containers, cloud sessions) unless its sandbox is off. It only opens our own local page.
+const chromeFlags = process.platform === 'linux' && process.getuid() === 0 ? ['--no-sandbox'] : [];
 export const blenderPath = () => { const dirs = pf.flatMap(p => { const d = p + '/Blender Foundation'; return fs.existsSync(d) ? fs.readdirSync(d).sort().reverse().map(x => `${d}/${x}/blender.exe`) : [] }); return find(['blender'], [process.env.BLENDER, ...dirs, '/Applications/Blender.app/Contents/MacOS/Blender']) || die('Blender not found. Set BLENDER to its path') };
 
 // Low priority and few cores for this process; Chrome, ffmpeg and Blender inherit both.
@@ -112,15 +117,18 @@ async function render(file) {
         if (!enc.stdin.write(d)) await Promise.race([new Promise(r => enc.stdin.once('drain', r)), encEnd]); done++; if (!N && done % (fps * 5) === 0) console.log(`${done}/${times.length} frames`); s.end() }); return }
       const f = path.join(ENGINE, path.basename(q.url.split('?')[0])); fs.existsSync(f) && fs.statSync(f).isFile() ? send(f) : (s.statusCode = 404, s.end());
     });
-    srv.listen(0, '127.0.0.1', () => { chrome = spawn(chromePath(), ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--force-color-profile=srgb', '--disable-background-timer-throttling', `--user-data-dir=${path.join(work, 'profile')}`, `http://127.0.0.1:${srv.address().port}/render.html`], { stdio: 'ignore', windowsHide: true }); chrome.on('error', bad) });
+    srv.listen(0, '127.0.0.1', () => { chrome = spawn(chromePath(), ['--headless=new', ...chromeFlags, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--force-color-profile=srgb', '--disable-background-timer-throttling', `--user-data-dir=${path.join(work, 'profile')}`, `http://127.0.0.1:${srv.address().port}/render.html`], { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+      let chromeErr = ''; chrome.stderr.on('data', d => chromeErr = (chromeErr + d).slice(-2000)); chrome.on('error', bad); chrome.on('close', code => { if (code) bad(Error(`Chrome stopped (exit code ${code}): ${chromeErr.trim()}`)) }) });
     const dog = setInterval(() => { if (Date.now() - last > 60000) { clearInterval(dog); bad(Error('no progress for 60 seconds')) } }, 5000); dog.unref();
   }).catch(x => { enc.kill(); die(x.message) });
   enc.stdin.end(); if (await encEnd) die('ffmpeg: ' + encErr);
+  const track = N ? null : mix(project, clips, dir, out.replace(/\.\w+$/, '_audio')), sound = ['-ac', '2', ...(alpha ? ['-c:a', 'pcm_s16le'] : ['-c:a', 'aac', '-b:a', '192k'])];
+  if (track) { const both = part.replace(/(\.\w+)$/, '2$1'); run('ffmpeg', ['-v', 'error', '-y', '-i', part, '-i', track, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...sound, '-t', String(frames / fps), '-movflags', '+faststart', both], 'adding sound'); fs.rmSync(part); fs.renameSync(both, part); const srt = subtitles(project, clips); if (srt) fs.writeFileSync(out.replace(/\.\w+$/, '.srt'), srt) }
   fs.renameSync(part, out);
   const pages = N ? [] : pagesOf(clips), folder = out.replace(/\.\w+$/, '_pages');
   if (pages.length) {
     fs.mkdirSync(folder, { recursive: true });
-    for (const p of pages) { const a = Math.round(p.t0 * fps), b = Math.round((p.t0 + p.sec) * fps); run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.max(0, (a - .25) / fps)), '-i', out, '-frames:v', String(b - a), ...(alpha ? post : post.slice(2)), '-threads', '4', path.join(folder, pageName(p.page) + path.extname(out))], 'page ' + p.page) }
+    for (const p of pages) { const a = Math.round(p.t0 * fps), b = Math.round((p.t0 + p.sec) * fps); run('ffmpeg', ['-v', 'error', '-y', '-ss', String(Math.max(0, (a - .25) / fps)), '-i', out, '-frames:v', String(b - a), ...(track ? ['-t', String((b - a) / fps), ...sound] : []), ...(alpha ? post : post.slice(2)), '-threads', '4', path.join(folder, pageName(p.page) + path.extname(out))], 'page ' + p.page) }
     console.log(`${pages.length} pages in ${folder}`);
   }
   console.log(`OK ${out}\n   ${N ? N + ' moments' : `${total.toFixed(2)}s, ${frames} frames, ${w}x${h}@${fps}${alpha ? ', transparent' : ''}`}, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB, took ${((Date.now() - t00) / 1000).toFixed(0)}s`); process.exit(0);
@@ -129,6 +137,7 @@ async function render(file) {
 if (cmd === 'render') await render(pos[0]);
 else if (cmd === 'check') { const { project, assets } = load(pos[0]); const l = MK.clips(project); console.log(`OK ${l.length} clip(s), ${l.total.toFixed(2)}s, ${assets.length} file(s)`); l.forEach(n => console.log(`  ${n.t0.toFixed(2).padStart(6)}s  ${n.motion || 'source'}  ${n.duration.toFixed(2)}s`)); for (const p of pagesOf(l)) console.log(`  page ${p.page}: ${p.sec.toFixed(2)}s`) }
 else if (cmd === 'list') { if (pos[0]) { const m = MK.motions[pos[0]] || die(`no motion "${pos[0]}". Close: ${near(pos[0], MK.order)}`); console.log(`${m.name} (${m.group}): ${m.desc}${m.transition ? '\nCan be used as a transition' : ''}`); for (const k in m.params) console.log(`  ${k} = ${JSON.stringify(m.params[k][0])}${MK.blank(m, k) === undefined ? '' : ' (demo only: blank once you set your own content)'}\n      ${m.params[k][1]}`) } else { let g; for (const n of MK.order) { const m = MK.motions[n]; if (m.group !== g) console.log('\n' + (g = m.group)); console.log(`  ${n}${m.transition ? ' *' : ''}  ${m.desc}`) } console.log('\n* can be used as a transition between clips') } }
+else if (cmd === 'sounds') { for (const k in SOUNDS) console.log(`  ${k}  ${SOUNDS[k][0]}, ${SOUNDS[k][1]}s`); if (opt.o) { for (const k in SOUNDS) mix({ sfx: [{ sound: k, gain: 8 }] }, Object.assign([{ t0: 0 }], { total: SOUNDS[k][1] }), '.', path.join(opt.o, k)); for (const k in SOUNDS) { fs.renameSync(path.join(opt.o, k, 'mix.wav'), path.join(opt.o, k + '.wav')); fs.rmSync(path.join(opt.o, k), { recursive: true }) } console.log('OK ' + path.resolve(opt.o)) } }
 else if (cmd === 'preview') {
   const out = path.resolve(opt.o || 'motionkit-preview.html'), html = fs.readFileSync(path.join(ENGINE, 'preview.html'), 'utf8').replace(/<script src="([^"]+)"><\/script>/g, (_, f) => `<script>\n${fs.readFileSync(path.join(ENGINE, f), 'utf8')}</script>`);
   fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, html); console.log('OK ' + out);
