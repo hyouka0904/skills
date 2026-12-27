@@ -10,7 +10,7 @@ button[aria-pressed=true]{background:#1c1e20;color:#fff;border-color:#1c1e20}but
 .n{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700;margin-top:8px}.d{font-size:14px;color:#555}
 </style></head><body>
 <header><h1>動畫工具預覽</h1><div class="g" id="styles"><span>風格</span></div><div class="g" id="speeds"><span>速度</span></div></header><main id="m"></main>
-<script src="core.js"></script><script src="styles.js"></script><script src="motions-pages.js"></script><script src="motions-things.js"></script><script src="motions-point.js"></script><script src="motions-text.js"></script><script src="motions-charts.js"></script><script src="motions-proof.js"></script>
+<script src="core.js"></script><script src="styles.js"></script><script src="samples.js"></script><script src="motions-pages.js"></script><script src="motions-things.js"></script><script src="motions-point.js"></script><script src="motions-text.js"></script><script src="motions-charts.js"></script><script src="motions-proof.js"></script>
 <script>
 let style = 'dark', speed = 1; const items = [], main = document.getElementById('m'), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e };
 const see = new IntersectionObserver(l => l.forEach(x => x.target.item.vis = x.isIntersecting));
@@ -22,5 +22,5 @@ const draw = it => { it.c.setTransform(.4, 0, 0, .4, 0, 0); MK.drawNode(it.c, it
 const group = (id, opts, cur, set) => { const box = document.getElementById(id); opts.forEach(([v, l]) => { const b = el('button', '', l); b.setAttribute('aria-pressed', v === cur); b.onclick = () => { box.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); set(v) }; box.append(b) }) };
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) speed = 0;
 group('styles', Object.entries(MK.styles).map(([k, s]) => [k, s.name]), style, v => { style = v; items.forEach(draw) }); group('speeds', [[1, '正常'], [.5, '一半'], [.2, '慢動作'], [0, '暫停']], speed, v => speed = v);
-items.forEach(it => { it.t = it.dur * .6; draw(it); it.t = 0 }); let last = 0; (function loop(n) { const dt = Math.min(.1, (n - last) / 1000 || 0); last = n; for (const it of items) if (it.vis && speed) { it.t = (it.t + dt * speed) % it.dur; draw(it) } requestAnimationFrame(loop) })(0);
+MK.loadSamples(); MK.ready.then(() => { items.forEach(it => { it.t = it.dur * .6; draw(it); it.t = 0 }); let last = 0; (function loop(n) { const dt = Math.min(.1, (n - last) / 1000 || 0); last = n; for (const it of items) if (it.vis && speed) { it.t = (it.t + dt * speed) % it.dur; draw(it) } requestAnimationFrame(loop) })(0) });
 </script></body></html>

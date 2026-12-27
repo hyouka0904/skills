@@ -13,7 +13,8 @@ Needs Node 22+, Chrome or Edge, and `ffmpeg`. 3D also needs Blender 5.x. If one 
 
 - Keep projects and results out of this folder and out of public repositories. Work where the user's video lives.
 - Only use pictures, footage and models the user may use. Say where borrowed footage comes from with `credit` or `source`.
-- Never invent numbers, quotes or documents. The built-in sample pictures, map and page are stand-ins: replace them, or tell the user which ones are still there.
+- Never invent numbers, quotes or documents. A document on screen is the real one: a page of the PDF or a screenshot. No original, no document shot.
+- The built-in pictures, chart values and map are stand-ins: replace them, or tell the user which ones are still there.
 - Look at a picture sheet before handing over any video.
 
 ## Steps
@@ -44,7 +45,7 @@ Needs Node 22+, Chrome or Edge, and `ffmpeg`. 3D also needs Blender 5.x. If one 
    node scripts/motion.mjs render FILE.json --sheet 12
    ```
 
-   Look for text that is cut off or too small, labels on the wrong spot, things that overlap, and stand-in pictures. Fix and repeat.
+   Look for text that is cut off or too small, labels on the wrong spot, things that overlap, and stand-in pictures. Look at the main picture too: a rough drawing stays rough however well it moves, so use a photo, footage or 3D. Fix and repeat.
 
 4. Render. The video goes next to the project unless you pass `-o`.
 
@@ -68,6 +69,7 @@ The user makes pieces one at a time and joins them at the end, so:
 
 ## Notes
 
+- Once you set any content of your own, demo words, marks and labels you left out become blank. Pictures, chart data and lists do not: `list NAME` shows which are which.
 - Follow the narration: set `start`, `step` and `duration` so each item lands on its word.
 - Rendering runs at low priority on 4 cores. `--cores 8` is faster but the computer may feel slow.
 - If no motion fits, first try nesting one inside another or `over`. To add a new one, copy a similar `MK.def` in `engine/motions-*.js`; it must depend only on time, never on earlier frames.

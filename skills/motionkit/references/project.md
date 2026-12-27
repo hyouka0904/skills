@@ -49,9 +49,12 @@ Any setting that takes a picture (`image`, `a`, `b`, `source`, `bg`, `items`…)
 | Text page | `{ "text": "難的部分", "bg": "#c8452f" }` |
 | Another motion | `{ "motion": "比大小", "params": { … } }` |
 | With options | `{ "src": "clip.mp4", "from": 12, "loop": true, "fit": "contain", "focus": [0.5, 0.2] }` |
-| Stand-in | `"sample:0"` to `"sample:3"` |
+| Stand-in, full screen | `"sample:0"` microwave oven, `"sample:1"` cut open, `"sample:2"` food, `"sample:3"` patent page |
+| Stand-in, see-through | `"sample:oven"`, `front`, `cut`, `tray`, `mag`, `page`, `page2`, `page3`; line art `line`, `part0` to `part6` |
 
-`fit`: `cover` fills and crops, `contain` shows everything. `focus` picks which part stays when cropping. Positions such as `at`, `spot` and `box` are 0 to 1 of the screen, from the top left. When marking a picture that is not 16:9, crop it to 16:9 first so the positions match.
+`fit`: `cover` fills and crops, `contain` shows everything. `focus` picks which part stays when cropping. `gray` (0 to 1) and `bright` (1 is normal) recolour it. Positions such as `at`, `spot` and `box` are 0 to 1 of the screen, from the top left. When marking a picture that is not 16:9, crop it to 16:9 first so the positions match. Documents are the exception: `marks` in 畫線翻譯 and `mark` in 長頁快捲後停住 are measured on the page itself. Give the page's height divided by its width as `ratio`.
+
+Motions that move one thing (主角登場, 超大字墊在主體後面, 圓圖彈出, 長出外殼) need a cut-out picture with a see-through background.
 
 ## Styles
 
@@ -61,7 +64,7 @@ Any setting that takes a picture (`image`, `a`, `b`, `source`, `bg`, `items`…)
 "style": { "base": "dark", "accent": "#e0503a", "font": "\"Noto Sans TC\", sans-serif" }
 ```
 
-Keys: `bg`, `grid`, `fg`, `dim`, `card`, `ink`, `accent`, `warn` (`#rrggbb`; `grid` can be `""`), `font`, `weight`, `frame` (`plain`, `photo`, `film`, `line`), `feel` (`crisp`, `soft`, `heavy`), `post` (`""`, `grain`, `scan`). Use one style for the whole video.
+Keys: `bg`, `glow` (lighter middle of the background), `grid`, `fg`, `dim`, `ghost` (huge words behind things), `panel` (quiet fills), `card`, `ink`, `accent`, `warn` (`#rrggbb`; `grid` and `glow` can be `""`), `font` (main), `serif`, `num` (numbers and English), `weight`, `frame` (`plain`, `photo`, `film`, `line`), `feel` (`crisp`, `soft`, `heavy`), `post` (`""`, `grain`, `scan`). Use one style for the whole video: greys plus one accent, and give the accent one meaning.
 
 ## On top of the user's own footage
 

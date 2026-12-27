@@ -51,7 +51,7 @@ Every action: `do`, `at` (start second), `sec` (length).
 | `highlight` | `part`, `color` |
 | `spin` | `part`, `turns`, `axis` |
 | `move` | `part`, `by` [x, y, z] |
-| `label` | `part`, `text`, `dx`, `dy` (pixels from the part), `until`, `spot` [0 to 1 in its box] |
+| `label` | `part`, `text`, `sub` (small English), `dx`, `dy` (pixels from the part), `until`, `spot` [0 to 1 in its box] |
 
 - Actions on the same part must not overlap in time, and `assemble` goes first.
 - `cut` needs closed shapes. Many downloaded models are not closed; use `fade` for those.

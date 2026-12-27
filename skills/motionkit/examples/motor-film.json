@@ -1,16 +1,16 @@
 {
   "style": "dark",
   "clips": [
-    { "motion": "列舉很多", "duration": 3.6, "params": { "start": 0.2, "step": 0.4, "items": ["電風扇", "洗衣機", "冰箱", "吹風機", "電梯", "電動車", "裡面都有馬達"] } },
+    { "motion": "列舉很多", "duration": 3.6, "params": { "start": 0.2, "step": 0.4, "mode": "grid", "items": ["電風扇", "洗衣機", "冰箱", "吹風機", "電梯", "電動車"], "text": "裡面都有馬達" } },
     { "transition": "掉格、雜訊換場", "sec": 0.5 },
     { "motion": "大字登場", "duration": 2.8, "params": { "text": "馬達為什麼會轉？", "size": 200, "sub": "拆開來看", "start": 0.2 } },
     { "transition": "穿進去", "sec": 1, "params": { "spot": [0.5, 0.5, 0.05] } },
     { "source": "motor.3d.json" },
     { "transition": "從下升起蓋住", "sec": 0.8 },
     { "motion": "東西沿箭頭流動", "duration": 5.2, "params": { "token": "電", "start": 0.2, "nodes": [{ "at": [0.5, 0.17], "text": "通電" }, { "at": [0.8, 0.5], "text": "變磁鐵" }, { "at": [0.5, 0.83], "text": "推轉子" }, { "at": [0.2, 0.5], "text": "換方向" }], "links": [[0, 1], [1, 2], [2, 3], [3, 0]] } },
-    { "transition": "底色換掉", "sec": 0.8, "params": { "dir": "left" } },
+    { "transition": "底色換掉", "sec": 1.2 },
     { "motion": "打叉、打勾、蓋章", "duration": 4.6, "params": { "start": 0.3, "items": [{ "text": "磁鐵自己會一直轉", "ok": false }, { "text": "電流不斷換方向", "ok": true }], "stamp": "關鍵" } },
     { "transition": "閃白換場", "sec": 0.7 },
-    { "motion": "大字登場", "duration": 2.4, "fadeOut": 0.5, "params": { "text": "一直換，就一直推", "size": 190, "mode": "pop", "start": 0.1 } }
+    { "motion": "大字登場", "duration": 2.4, "fadeOut": 0.5, "params": { "text": "一直換，就一直推", "size": 190, "mode": "rise", "start": 0.1 } }
   ]
 }

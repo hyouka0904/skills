@@ -14,13 +14,16 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
 1. **Read the whole script.** You need the pages, the spoken text and what each page shows. If it is only an idea or loose text without pages, say that videoscript makes the script, and stop. If a page has no time, use its spoken text: about 5 Chinese characters a second.
 
 2. **Plan every page before making any.** Choose with the table below, then check the settings with `MK list NAME`. Motions named in the script are suggestions: keep them when they fit, and tell the user where you changed one. Then:
-   - Pick one style for the whole video. Use the user's, or `dark` when they gave none.
+   - Settle the look first, in one short card: one sentence, colours, fonts, materials, how things move, what to avoid. Fit it to the subject: food is not blue tech. Use the user's, or propose one and get a yes. Write it as the project's `style`.
+   - Decide what the main picture is and keep using it: same object, new part, new angle, more added. A new drawing on every page looks like slides.
+   - Main pictures are photos, footage or 3D. Plain drawn shapes are only for diagrams.
+   - Say for each page what changes in the picture and what keeps moving after that. If nothing does, stack another motion with `over`, or use moving footage or 3D behind it.
    - Reuse the same main picture and layout when the script returns to it.
    - Do not use the same motion on neighbouring pages unless they are a set.
    - Cut straight between most pages. Save transitions for a new part or a reveal.
-   - Use 3D only when seeing the shape or the inside matters.
+   - Use 3D when seeing the shape or the inside matters.
 
-3. **List the missing material**: photos, footage, documents, logos, model files, numbers without a source. Use files the user has. For the rest, put a plain text page that says what belongs there, such as `{ "text": "待補:工廠實拍" }`. Never make up a document or a number. Fill in every content setting of a motion: whatever you leave out shows demo content, such as a chart with invented values.
+3. **List the missing material**: photos, footage, documents, logos, model files, numbers without a source. Use files the user has. For the rest, put a plain text page that says what belongs there, such as `{ "text": "待補:工廠實拍" }`. Never make up a document or a number; documents are real pages, not redrawn ones. Fill in every picture, list and data setting of a motion: those show demo content when left out. Demo words go blank by themselves.
 
 4. **Write one project**, `film.json`, in the user's project folder, outside public repositories. Give every clip its script page number:
 
@@ -36,7 +39,7 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
 
 5. **Check** with `MK check film.json`. It prints the length of every page: compare them with the script.
 
-6. **Look at it** with `MK render film.json --sheet 24`, using at least two moments a page (`--sheet 40` for 20 pages). Fix cut-off or tiny text, overlaps, wrong labels, empty pages, and pictures that do not match the spoken text. Repeat until clean.
+6. **Look at it** with `MK render film.json --sheet 24`, using at least two moments a page (`--sheet 40` for 20 pages). Fix cut-off or tiny text, overlaps, wrong labels, empty pages, pictures that stand still for more than two seconds, rough-looking main pictures, and pictures that do not match the spoken text. Repeat until clean.
 
 7. **Render** with `MK render film.json` in the background. It writes `film.mp4` and one file per page in `film_pages/`. Look at a few frames of the result.
 
@@ -46,7 +49,7 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
 
 | The page does this | Motions |
 |---|---|
-| Asks a question, starts a part | 大字登場, 章節字卡, 底色換掉 |
+| Asks a question, starts a part, gives a name to something | 大字登場, 章節字卡, 底色換掉 |
 | Gives many examples | 列舉很多, 小窗彈出, 一個變無數個 |
 | Says what the parts are | 拉線標註, 沿長軸拆開, 零件逐個加, 3D |
 | Explains how it works inside | 長出外殼, 資料變講解圖, 局部放大圈, 3D cut |
@@ -54,7 +57,7 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
 | Compares | 拉開對比, 比大小, 表格填格 |
 | Shows change over time | 曲線畫出, 時間軸往右走, 改數字重算 |
 | Calculates | 算式接龍, 數字滾動 |
-| Proves with a source | 畫線翻譯, 長頁快捲後停住, 影片裝進老電視 |
+| Proves with a source | 從下升起蓋住 (document, then a second behind it), 畫線翻譯, 長頁快捲後停住, 小窗彈出, 影片裝進老電視 |
 | Goes through a list | 目錄點亮, 圓圖彈出, 講完縮到角落 |
 | Rejects or warns | 打叉、打勾、蓋章, 變紅警告 |
 | Brings in or picks the subject | 主角登場, 超大字墊在主體後面, 只亮一個, 從一群選一個放大 |

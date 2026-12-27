@@ -12,7 +12,7 @@ TYPES = {"box": {"w", "d", "h"}, "cylinder": {"r", "len"}, "tube": {"r", "inner"
          "gear": {"r", "len", "teeth", "hole"}, "pipe": {"points", "wire"}, "coil": {"r", "len", "turns", "wire"}, "text": {"text", "h", "depth"},
          "terrain": {"w", "d", "h", "seed"}, "building": {"w", "d", "h", "floors", "seed"}, "model": {"model", "size"}}
 DO = {"turn": {"by", "up"}, "push": {"part", "zoom"}, "explode": {"parts", "axis", "gap", "back"}, "assemble": {"parts", "from", "step", "far"}, "fade": {"part", "to"}, "cut": {"parts", "keep", "side", "to", "back", "quarter"},
-      "label": {"part", "text", "dx", "dy", "until", "spot", "size"}, "highlight": {"part", "color"}, "spin": {"part", "turns", "axis"}, "move": {"part", "by"}}
+      "label": {"part", "text", "sub", "dx", "dy", "until", "spot", "size"}, "highlight": {"part", "color"}, "spin": {"part", "turns", "axis"}, "move": {"part", "by"}}
 
 class Bad(Exception): pass
 def bad(m): raise Bad(m)
@@ -254,7 +254,7 @@ def main():
     if ratio == 1: r.filepath = os.path.join(out, "f_"); sc.frame_start, sc.frame_end = base, base + N - 1; bpy.ops.render.render(animation=True)
     else:
         for i in range(N): goto(i); r.filepath = os.path.join(out, f"f_{i + 1:04d}.png"); bpy.ops.render.render(write_still=True)
-    json.dump({"fps": FPS, "labels": [{"text": l.get("text", l["part"]), "at": l.get("at", 0), **{k: l[k] for k in ("until", "dx", "dy", "size") if k in l}} for l in labels], "frames": frames}, open(os.path.join(out, "track.json"), "w", encoding="utf-8"))
+    json.dump({"fps": FPS, "labels": [{"text": l.get("text", l["part"]), "at": l.get("at", 0), **{k: l[k] for k in ("sub", "until", "dx", "dy", "size") if k in l}} for l in labels], "frames": frames}, open(os.path.join(out, "track.json"), "w", encoding="utf-8"))
 
 try: main()
 except Bad as x: print("SCENE ERROR:", x); sys.stdout.flush(); sys.exit(1)
