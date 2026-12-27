@@ -23,7 +23,7 @@ This skill ends with a page-by-page script. It does not animate. After the user 
 
 4. Pick a structure from 寫稿.md. Tell the user which one, why, and what else you considered. Read the matching example in `guides/範例.md`, only that one.
 
-5. Write the script in the hand-over format at the end of 寫稿.md, with the page table from 架構.md. Motion names must come from `guides/動作.md`, so videobuild and motionkit can use them unchanged. Save it as a Markdown file in the user's project folder.
+5. Write the script in the hand-over format at the end of 寫稿.md, with the page table from 架構.md. Motion names must come from `guides/動作.md`, so videobuild and motionkit can use them unchanged. Save it as `films/<name>/script.md`, and the source of every fact as `films/<name>/sources.md`, with a short English `<name>`. Put `films/` in the user's own copy of `videomaker` if there is one, not in `~/.claude/videomaker`; otherwise in their project folder. If videobuild is installed next to this skill, make the folder with `node ../videobuild/scripts/film.mjs init <name>`, run from the folder that holds `films/`. Commit or push only when the user says so.
 
 6. Go through the checklist in 寫稿.md, fix what fails, then show the user the script and wait. Do not start animating until they approve it.
 

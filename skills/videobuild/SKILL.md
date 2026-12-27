@@ -1,13 +1,15 @@
 ---
 name: "videobuild"
-description: "Animate a whole video script: read a finished page-by-page script or storyboard, choose the motion for every page yourself, make all pages and transitions with motionkit, and deliver one video per page plus a joined preview. Use when asked to turn an entire script, storyboard or 分頁稿 into animation. For one animation the user picks, use motionkit; to write the script, use videoscript. 把整份分頁稿做成動畫、自動選動畫、整支影片。"
+description: "Animate a whole video script: read a finished page-by-page script or storyboard, choose the motion for every page yourself, make all pages and transitions with motionkit, and deliver one video per page plus a joined preview. Also keeps each film in a folder that fits on GitHub, and makes the same film again from it. Use when asked to turn an entire script, storyboard or 分頁稿 into animation, or to rebuild a film from its folder. For one animation the user picks, use motionkit; to write the script, use videoscript. 把整份分頁稿做成動畫、自動選動畫、整支影片、從 GitHub 重新做出影片。"
 ---
 
 # Animate a whole script
 
 You choose the motions. The `motionkit` skill, installed next to this one (`../motionkit`), makes them. If it is missing, stop and say so. Read its [references/project.md](../motionkit/references/project.md) first, and [references/scene3d.md](../motionkit/references/scene3d.md) when a page needs 3D. Its rules about media and invented facts apply here too.
 
-`MK` below means `node <path to motionkit>/scripts/motion.mjs`.
+`MK` below means `node <path to motionkit>/scripts/motion.mjs`, and `FILM` means `node <path to this skill>/scripts/film.mjs`, run in the film's folder.
+
+If the user wants a film that already has a folder with `build.json`, go to [Make a film again](#make-a-film-again).
 
 ## Steps
 
@@ -25,7 +27,7 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
 
 3. **List the missing material**: photos, footage, documents, logos, model files, numbers without a source. Use files the user has. For the rest, put a plain text page that says what belongs there, such as `{ "text": "待補:工廠實拍" }`. Never make up a document or a number; documents are real pages, not redrawn ones. Fill in every picture, list and data setting of a motion: those show demo content when left out. Demo words go blank by themselves.
 
-4. **Write one project**, `film.json`, in the user's project folder, outside public repositories. Give every clip its script page number:
+4. **Write one project**, `film.json`, in the film's folder: `films/<name>/` in the user's private `videomaker` repository when they have it, otherwise `films/<name>/` in their project folder. Never in a public repository. If the folder is not there, `FILM init <name>` in the repository's top folder makes it. Bring in every file with `FILM add` (see [The film folder](#the-film-folder)). Give every clip its script page number:
 
    ```json
    { "style": "dark", "clips": [
@@ -41,9 +43,39 @@ You choose the motions. The `motionkit` skill, installed next to this one (`../m
 
 6. **Look at it** with `MK render film.json --sheet 24`, using at least two moments a page (`--sheet 40` for 20 pages). Fix cut-off or tiny text, overlaps, wrong labels, empty pages, pictures that stand still for more than two seconds, rough-looking main pictures, and pictures that do not match the spoken text. Repeat until clean.
 
-7. **Render** with `MK render film.json` in the background. It writes `film.mp4` and one file per page in `film_pages/`. Look at a few frames of the result.
+7. **Render** in the background: `FILM env record` once, then `FILM build`. It writes `out/film.mp4` and one file per page in `out/film_pages/`. Look at a few frames of the result.
 
-8. **Report**: a table of page, motion and reason; the motions you changed; what is still 待補; whether it has sound. To change one page, the user names the page and the motion: edit that clip and render again.
+8. **Report**: a table of page, motion and reason; the motions you changed; what is still 待補; whether it has sound. To change one page, the user names the page and the motion: edit that clip and build again.
+
+9. **Make it repeatable** once the user is happy with the film: `FILM expect`, then `FILM verify` and `FILM check`. Fix what they report. Commit or push only when the user says so.
+
+## The film folder
+
+Everything needed to make the film again goes in, and nothing that can be made again.
+
+| File | Holds |
+|---|---|
+| `script.md`, `sources.md` | the page-by-page script; where the facts come from |
+| `film.json` | the motionkit project |
+| `build.json` | the steps: `run` (the command), `in` (files it reads), `out` (files it makes, only in `.cache/` or `out/`), and `fonts` it needs |
+| `environment.json` | versions of Chrome, ffmpeg, Blender, Node and motionkit, fonts, graphics card. Written by `FILM env record` |
+| `assets/`, `assets.json` | pictures, documents, clips, fonts; source, licence and sha256 of each |
+| `scenes/` | code only this film uses |
+| `expected/` | small pictures to compare a new copy with |
+| `.cache/`, `out/` | made by the build; Git ignores them |
+
+- `FILM add FILE --source "..." --license "..."` is the only way in for a file. Prefer own, public-domain or openly licensed material; never write a licence you did not check.
+- For footage give `--from` and `--to`: only the seconds the film uses are kept, at most 1080p, without sound. The film must use that copy, not the original. Tell the user to keep the original.
+- In `build.json` use `{motion}`, `{node}`, `{ffmpeg}`, `{ffprobe}`, `{chrome}` and `{blender}` for programs, so the recorded version runs. All paths are relative to the film folder. Files that a step reads from an earlier step belong in `in` too.
+- After an update of a tool the film keeps its old version. To move a film to new versions, ask the user, then `FILM env record`, `build`, look at the result, and `expect`.
+
+## Make a film again
+
+1. `FILM env check`. If it matches, go to 4.
+2. `FILM env setup` lists what it can download, with source and size. Ask the user, then run it with `--yes`. Nothing is installed; the files go to `~/.cache/videobuild`.
+3. If the environment still differs, stop. Tell the user in plain words what is different, what it may change in the film, and what cannot be fixed. Ask whether to go on. Only after a yes use `FILM build --continue`. Never decide this yourself.
+4. `FILM build` in the background. 3D takes long, much longer without an NVIDIA card. If it is cut off, run it again: it goes on where it stopped.
+5. `FILM verify`. It compares size, length and pictures with `expected/` and names the seconds that differ. Report the result, and always say when the environment was different. Never run `expect` to make a failed `verify` pass; look at the film and ask the user.
 
 ## Which motion
 
